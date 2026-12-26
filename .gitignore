@@ -1,0 +1,16 @@
+# Runtime & local state
+state/
+tasks/
+locks/
+runs/
+.tmp/
+*.tmp
+node_modules/
+.env
+.env.*
+config/config.json
+config/pipeline.json
+config/project-settings.json
+config/prompts/
+*.warp-bak-*
+.warp-export/

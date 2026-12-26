@@ -1,0 +1,264 @@
+{
+  "defaultPreset": "p1",
+  "trustLevel": "L2",
+  "maxReviewRounds": 2,
+  "presets": {
+    "p1": [
+      {
+        "slot": "execute",
+        "agent": "codex",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "accept",
+        "agent": "dsh",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      }
+    ],
+    "p2": [
+      {
+        "slot": "plan",
+        "agent": "gemini",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "code",
+        "agent": "codex",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "review",
+        "agent": "dsh",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "accept",
+        "agent": "gemini",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      }
+    ],
+    "p3": [
+      {
+        "slot": "decompose",
+        "agent": "gemini",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "advise",
+        "agent": "dsh",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "frontend",
+        "agent": "codex",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [
+          "frontend"
+        ],
+        "forbidden_paths": [
+          "backend"
+        ]
+      },
+      {
+        "slot": "backend",
+        "agent": "codex",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [
+          "backend"
+        ],
+        "forbidden_paths": [
+          "frontend"
+        ]
+      },
+      {
+        "slot": "review",
+        "agent": "dsh",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      },
+      {
+        "slot": "accept",
+        "agent": "gemini",
+        "onUnavailable": "stop_and_ask",
+        "owned_paths": [],
+        "forbidden_paths": []
+      }
+    ]
+  },
+  "workflow": {
+    "activePreset": "daily",
+    "lanes": {
+      "master": {
+        "agent": "host",
+        "effort": "",
+        "model": "auto",
+        "fallbacks": []
+      },
+      "advisor1": {
+        "agent": "claude",
+        "effort": "",
+        "model": "claude-opus-5-5",
+        "fallbacks": []
+      },
+      "advisor2": {
+        "agent": "dsh",
+        "effort": "",
+        "model": "deepseek-v4.1-flash",
+        "fallbacks": []
+      },
+      "builder": {
+        "agent": "codex",
+        "effort": "",
+        "model": "gpt-6.2-astra",
+        "fallbacks": []
+      }
+    },
+    "extraAdvisorMode": "off",
+    "auditRounds": {
+      "defaultRounds": 1,
+      "maxRounds": 3,
+      "askBeforeExtraRound": true
+    },
+    "stepsEnabled": {
+      "multiPropose": false,
+      "auditPlan": false,
+      "gate": true,
+      "design": false,
+      "build": true
+    },
+    "deliveryEnabled": {
+      "pr": false,
+      "review": true,
+      "check": true,
+      "merge": true,
+      "release": false,
+      "prodCheck": false
+    },
+    "nodes": {
+      "userNeed": {
+        "title": "说出需求",
+        "sub": "描述目标和约束"
+      },
+      "intake": {
+        "title": "理解需求、查代码、查数据",
+        "sub": "核对客观事实"
+      },
+      "masterPlan": {
+        "title": "主控方案",
+        "sub": "独立提出可验证的方案"
+      },
+      "adv1Plan": {
+        "title": "协同顾问方案",
+        "sub": "只看原始需求，独立提出方案"
+      },
+      "adv2Plan": {
+        "title": "协同顾问 B 方案",
+        "sub": "与其余提案隔离"
+      },
+      "synth1": {
+        "title": "逐条对比、合成一份",
+        "sub": "注明采纳来源和未采纳的原因"
+      },
+      "auditNode": {
+        "title": "方案监督审查",
+        "sub": "检查盲点、可行性风险和新思路"
+      },
+      "revisePlan": {
+        "title": "主控裁决并修订方案",
+        "sub": "逐条回应监督意见"
+      },
+      "gate": {
+        "title": "拍板",
+        "sub": "确认取舍后进入执行"
+      },
+      "design": {
+        "title": "出设计稿",
+        "sub": "主控拟稿，审阅后取舍改稿"
+      },
+      "designRev": {
+        "title": "审交互和文案",
+        "sub": "提出具体修改建议"
+      },
+      "spec": {
+        "title": "定接口和验收标准",
+        "sub": "明确任务边界和验收证据"
+      },
+      "backend": {
+        "title": "写成块的后端 / 代码实现",
+        "sub": "按派活单实施并回执",
+        "overrideEffort": "",
+        "overrideModel": ""
+      },
+      "verify": {
+        "title": "读改动、自己跑测试",
+        "sub": "主控写前端并独立核验"
+      }
+    },
+    "delivery": {
+      "pr": {
+        "title": "开合并请求"
+      },
+      "review": {
+        "title": "独立代码审查",
+        "agent": "dsh",
+        "model": "deepseek-v4.1-flash",
+        "effort": "",
+        "trigger": "over_budget",
+        "directBudgetLines": 80,
+        "protectedPaths": [
+          "hosts/mcp-server.mjs",
+          "config/pipeline.default.json",
+          "core/task-store.mjs",
+          "core/run-ledger.mjs",
+          "core/handoff-board.mjs"
+        ],
+        "fallbacks": []
+      },
+      "check": {
+        "title": "自动检查"
+      },
+      "merge": {
+        "title": "合并",
+        "askOnL2": true
+      },
+      "release": {
+        "title": "发布",
+        "askOnL2": true
+      },
+      "prodCheck": {
+        "title": "核实线上"
+      }
+    },
+    "longRun": { "hosts": { "antigravity": { "enabled": true, "minBatches": 3, "clipboard": true } } },
+    "collabAdvice": {
+      "level": 2,
+      "enabled": true,
+      "defaultAdvisor": "advisor1",
+      "cooldownMinutes": 15,
+      "cooldownTurns": 5
+    },
+    "failover": {
+      "enabled": true,
+      "cooldownMinutes": 10,
+      "maxSwitchesPerRun": 3,
+      "unattended": "stop"
+    }
+  }
+}

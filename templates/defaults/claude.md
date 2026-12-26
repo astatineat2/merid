@@ -1,0 +1,17 @@
+{{#context}}<context>
+{{context}}
+</context>
+{{/context}}<task>{{goal}}</task>
+{{#scope}}<scope>
+{{scope}}
+</scope>
+{{/scope}}{{#forbidden}}<forbidden>
+{{forbidden}}
+</forbidden>
+{{/forbidden}}{{#rejected}}<rejected_approaches>
+{{rejected}}
+</rejected_approaches>
+{{/rejected}}{{#acceptance}}<acceptance>
+{{acceptance}}
+</acceptance>
+{{/acceptance}}

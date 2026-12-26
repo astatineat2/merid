@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>经纬 · WARP</title>
+<style>
+/* ── Tokens ─────────────────────────────────────────── */
+:root{color-scheme:light dark;--bg:#f7f7f4;--card:#ffffff;--ink:#1c1e21;--muted:#5f6368;--ink3:#9aa0a6;--edge:#e3e6e2;--line:rgba(0,0,0,.07);--chip:rgba(0,0,0,.04);--chip-on:#ffffff;--accent:#14604e;--accent-ink:#ffffff;--tint:#e3f1ea;--tint-ink:#0f4c3d;--alert:#92501c;--ok:#1e9e6a;--danger:#b42318;--mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",monospace;font:16px/1.55 "Segoe UI Variable","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1c1f22;--card:#24282c;--ink:#e8eaed;--muted:#a1a7ae;--ink3:#6e747c;--edge:#363c42;--line:rgba(255,255,255,.08);--chip:rgba(255,255,255,.05);--chip-on:rgba(255,255,255,.11);--accent:#45b592;--accent-ink:#0c1714;--tint:#1e473a;--tint-ink:#eafaf2;--alert:#f8c38a;--ok:#37c98f;--danger:#f0a097}
+:root[data-theme=light]{color-scheme:light}
+:root,:root[data-theme]{--bg:var(--color-background-primary,light-dark(#f7f7f4,#1c1f22));--card:var(--color-background-secondary,light-dark(#ffffff,#24282c));--ink:var(--color-text-primary,light-dark(#1c1e21,#e8eaed));--muted:var(--color-text-secondary,light-dark(#5f6368,#a1a7ae));--edge:var(--color-border-primary,light-dark(#e3e6e2,#363c42));--accent:var(--color-ring-primary,light-dark(#14604e,#45b592));--danger:light-dark(#b42318,#f0a097);font-family:var(--font-sans,"Segoe UI Variable","Microsoft YaHei UI","PingFang SC",system-ui),sans-serif}
+:root[data-palette=light]{color-scheme:light;--bg:#f7f7f4;--card:#ffffff;--ink:#1c1e21;--muted:#5f6368;--ink3:#9aa0a6;--edge:#e3e6e2;--line:rgba(0,0,0,.07);--chip:rgba(0,0,0,.04);--chip-on:#ffffff;--accent:#14604e;--accent-ink:#ffffff;--tint:#e3f1ea;--tint-ink:#0e4a3b;--alert:#9a5216;--ok:#1e9e6a;--danger:#b42318}
+:root[data-palette=soft-dark]{color-scheme:dark;--bg:#1e2124;--card:#262a2e;--ink:#eaedf0;--muted:#a4acb4;--ink3:#6f7780;--edge:#383f46;--line:rgba(255,255,255,.08);--chip:rgba(255,255,255,.055);--chip-on:rgba(255,255,255,.12);--accent:#45b592;--accent-ink:#0c1613;--tint:#1f4b3d;--tint-ink:#eefbf4;--alert:#f5c183;--ok:#37c98f;--danger:#f2a196}
+:root{--sunk:color-mix(in srgb,var(--ink) 3.5%,var(--card));--lift:0 0 0 .5px var(--line),0 1px 2px rgba(0,0,0,.06)}
+
+/* ── Base ───────────────────────────────────────────── */
+*{box-sizing:border-box}
+body{max-width:1260px;margin:auto;padding:0 clamp(10px,2vw,28px) 48px;font-size:14px;line-height:1.55;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+h2,h3,h4,p{margin:0}
+h2{font-size:15px;font-weight:600;letter-spacing:.01em}
+h3{font-size:13.5px;font-weight:600}
+h4{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px}
+small,.muted{color:var(--muted)}
+.warn{color:var(--alert)}
+[hidden]{display:none!important}
+main,.panel,.stage,.cols>*{min-width:0}
+code{font-family:var(--mono)}
+
+/* ── Controls ───────────────────────────────────────── */
+button,input,select,textarea{font:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:8px;padding:5px 11px;transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,opacity .15s}
+input:not([type=checkbox]),select{min-height:32px}
+input,textarea{width:100%;min-width:0}
+select{max-width:100%}
+textarea{resize:vertical;line-height:1.65;padding:8px 11px}
+input::placeholder,textarea::placeholder{color:var(--ink3)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=checkbox]{accent-color:var(--accent);width:auto;margin:0}
+button{cursor:pointer;font-weight:500;min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 45%,var(--edge));background:var(--sunk)}
+button[aria-pressed=true]{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:var(--tint);color:var(--tint-ink)}
+button[aria-pressed=true]:hover:not(:disabled){background:var(--tint)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 86%,var(--ink));border-color:transparent;color:var(--accent-ink)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button.ghost:hover:not(:disabled){background:var(--chip);border-color:transparent;color:var(--ink)}
+button.danger{background:transparent;color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--edge))}
+button.danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 10%,transparent);border-color:var(--danger)}
+button.help-btn{width:20px;height:20px;min-height:0;padding:0;border-radius:50%;font-size:11px;font-weight:600;color:var(--ink3);background:transparent;border:1px solid var(--edge)}
+button.help-btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--tint)}
+label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:500}
+.toggle,.check{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-size:12.5px;cursor:pointer}
+.toggle input,.check input{flex:none}
+
+/* ── Header (经纬 · WARP) ───────────────────────────── */
+.hd{position:sticky;top:0;z-index:10;min-height:58px;padding:10px 4px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px)}
+.hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--line) 12%,var(--line) 88%,transparent)}
+.hd-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.hd-logo{width:24px;height:24px;color:var(--ink);flex:none}
+.hd-node{fill:var(--accent);transition:opacity .2s}
+.hd[data-running=true] .hd-node{animation:pulse 2s ease-in-out infinite}
+.hd-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hd-name{margin:0;font-size:17px;font-weight:600;letter-spacing:.08em;color:var(--ink);line-height:1.2;display:flex;align-items:baseline;gap:9px}
+.hd-mark{font-size:10.5px;font-weight:600;letter-spacing:.22em;color:var(--ink3)}
+.hd-sub{margin:0;font-size:12px;letter-spacing:.02em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-tools{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 6px;border-radius:11px;background:var(--chip)}
+.hd-ask{border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:6px;height:28px;min-height:0;padding:0 10px;border-radius:8px;font-size:12.5px;font-weight:500}
+.hd-ask:hover:not(:disabled){background:var(--chip-on);color:var(--ink);border-color:transparent;box-shadow:var(--lift)}
+.hd-dot{width:6px;height:6px;border-radius:50%;background:var(--ink3);flex:none}
+.hd[data-running=true] .hd-dot{background:var(--ok);animation:pulse 2s ease-in-out infinite}
+.hd-count{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.hd-sep{width:1px;height:16px;background:var(--line)}
+.hd-seg{display:flex;gap:2px}
+.hd-seg button{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink3);display:grid;place-items:center}
+.hd-seg button:hover:not(:disabled){color:var(--ink);background:transparent}
+.hd-seg button[aria-checked=true]{background:var(--chip-on);color:var(--ink);box-shadow:var(--lift)}
+.hd-seg svg{width:15px;height:15px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── Tabs ───────────────────────────────────────────── */
+nav.tabs{display:flex;gap:2px;margin:8px 0 20px;padding:3px;border-radius:12px;background:var(--chip);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1 1 0;min-width:max-content;height:34px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:13px}
+nav.tabs button:hover:not(:disabled){background:transparent;color:var(--ink)}
+nav.tabs button[aria-selected=true]{background:var(--chip-on);color:var(--ink);box-shadow:var(--lift)}
+.tab-ix{font:600 10px/1 var(--mono);letter-spacing:.06em;color:var(--ink3)}
+nav.tabs button[aria-selected=true] .tab-ix{color:var(--accent)}
+
+/* ── Page head & panels ─────────────────────────────── */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:0 2px 14px}
+.eyebrow{display:block;font:600 10.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.lead{color:var(--muted);font-size:13px;max-width:64ch}
+.page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:18px 20px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,20,.035)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sec-title{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.sec-desc{display:block;color:var(--muted);font-size:12.5px;line-height:1.65;margin:0 0 14px}
+.sub{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.panel-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.panel-foot>small{font-size:12px;color:var(--ink3)}
+.panel-foot .actions{display:flex;gap:8px;margin-left:auto}
+.bar,.chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{margin:8px 0}
+.cols{display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);align-items:start}
+.fields{display:grid;gap:12px 14px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));margin:14px 0 8px}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:99px;font-size:10.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.tag.model{background:var(--tint);color:var(--tint-ink)}
+.tag.pause{background:color-mix(in srgb,var(--alert) 15%,transparent);color:var(--alert)}
+.tag.blind{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.badge{display:inline-block;max-width:100%;height:20px;line-height:20px;padding:0 8px;border-radius:6px;background:var(--tint);color:var(--tint-ink);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.badge.dim{background:var(--chip);color:var(--muted)}
+.dirty-badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500;background:color-mix(in srgb,var(--alert) 12%,transparent);color:var(--alert)}
+.dirty-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--tint);color:var(--tint-ink)}
+.pill.run{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.pill.run::before{animation:pulse 1.6s ease-in-out infinite}
+.pill.bad{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.empty{display:grid;justify-items:center;gap:3px;text-align:center;padding:26px 16px;border:1px dashed var(--edge);border-radius:12px;color:var(--muted);font-size:12.5px}
+.empty::before{content:"";width:22px;height:22px;margin-bottom:8px;border-radius:50%;border:1.5px solid var(--edge);background:radial-gradient(circle,var(--ink3) 2.5px,transparent 3px)}
+.empty strong{color:var(--ink);font-size:13px;font-weight:600}
+.empty small{color:var(--muted);font-size:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 var(--mono);margin:8px 0;padding:12px 14px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-size:12.5px;font-weight:500;color:var(--muted);list-style-position:inside}
+summary:hover{color:var(--ink)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 16px;margin:0;font-size:12.5px}
+dt{color:var(--muted)}
+dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--chip)}
+.seg button{border:0;min-height:26px;padding:0 12px;border-radius:7px;background:transparent;color:var(--muted);font-size:12.5px}
+.seg button:hover:not(:disabled){background:transparent;color:var(--ink)}
+.seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover:not(:disabled){background:var(--chip-on);color:var(--ink);box-shadow:var(--lift)}
+.filter button{min-height:26px;padding:0 12px;border-radius:99px;font-size:12px}
+.collab-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:10px 14px;margin:0 0 14px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--edge));border-radius:12px;background:color-mix(in srgb,var(--tint) 42%,var(--card));font-size:12.5px}
+.collab-bar.muted-bar{border-style:dashed;border-color:var(--edge);background:var(--sunk);color:var(--muted)}
+.collab-info{display:grid;gap:2px;flex:1 1 240px;min-width:0}
+.collab-info strong{color:var(--ink);font-size:13px}
+.collab-info small{font-size:11.5px;color:var(--muted)}
+.collab-ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.collab-ctrls select,.collab-ctrls input{width:auto;min-height:28px;padding:3px 8px;font-size:12px}
+.collab-ctrls input{width:136px}
+.conn-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--edge);border-radius:12px;background:var(--card);box-shadow:0 1px 2px rgba(15,23,20,.03);font-size:12.5px}
+.conn-left{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.conn-title{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.conn-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:var(--sunk);font-size:11.5px;font-weight:500;color:var(--ink)}
+.conn-chip .glyph{font-size:11px;line-height:1}
+.conn-chip.ok{border-color:color-mix(in srgb,var(--ok) 35%,var(--edge));background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.conn-chip.ok .glyph{color:var(--ok)}
+.conn-chip.fail{border-color:color-mix(in srgb,var(--danger) 38%,var(--edge));background:color-mix(in srgb,var(--danger) 8%,var(--card));color:var(--danger)}
+.conn-chip.fail .glyph{color:var(--danger)}
+.conn-chip.installed .glyph,.conn-chip.untested .glyph{color:var(--ink3)}
+.conn-chip small{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.conn-chip.fail small{color:var(--danger)}
+.conn-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.conn-meta{font-size:11px;color:var(--ink3)}
+.degrade-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 14px;border:1px solid color-mix(in srgb,var(--alert) 42%,transparent);border-radius:11px;background:color-mix(in srgb,var(--alert) 10%,var(--card));color:var(--alert);font-size:12.5px;line-height:1.5}
+.lane-head.lane-degraded,.rail-step.lane-degraded{border-color:color-mix(in srgb,var(--danger) 55%,var(--edge))}
+.lane-degrade-note{font-size:11px;line-height:1.45;color:var(--danger)}
+.model-pick{display:grid;gap:5px;min-width:0}
+.custom-model-row{display:flex;gap:5px;align-items:center}
+.custom-model-row input{flex:1 1 90px;min-width:0}
+.custom-model-row button{flex:none;padding:3px 8px;min-height:26px;font-size:11.5px}
+.mp-wrap{min-width:0;width:100%}
+.mp-wrap.mp-xs{width:auto}
+.mp-trigger{display:inline-flex;align-items:center;gap:5px;width:100%;min-width:0;min-height:30px;padding:4px 8px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);font-size:12.5px;text-align:left;justify-content:space-between}
+.mp-xs .mp-trigger{width:auto;min-height:28px;padding:3px 8px;font-size:12px}
+.mp-trigger:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 50%,var(--edge))}
+.mp-trigger[aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.mp-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-ver{flex:none;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.mp-caret{flex:none;font-size:10px;color:var(--ink3);margin-left:auto}
+.mp-trust{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.mp-trust.ok{color:var(--ok)}
+.mp-trust.avail{color:var(--accent)}
+.mp-trust.ref{color:var(--ink3)}
+.mp-pop{position:fixed;z-index:1200;display:flex;flex-direction:column;border:1px solid var(--edge);border-radius:12px;background:var(--card);box-shadow:0 12px 32px rgba(15,23,20,.16),0 2px 6px rgba(15,23,20,.06);overflow:hidden}
+.mp-search-wrap{padding:8px;border-bottom:1px solid var(--line);background:var(--sunk)}
+.mp-search{width:100%;min-height:28px;padding:3px 9px;font-size:12px}
+.mp-body{flex:1 1 auto;min-height:120px;overflow:auto;display:flex}
+.mp-list{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;align-content:start;gap:2px;padding:6px}
+.mp-pop.wide .mp-body{overflow:hidden}
+.mp-fam-col{flex:0 0 142px;overflow:auto;border-right:1px solid var(--line);padding:6px;display:grid;align-content:start;gap:2px;background:var(--sunk)}
+.mp-ver-col{flex:1 1 auto;overflow:auto;padding:6px;display:grid;align-content:start;gap:2px}
+.mp-fam-item{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:30px;padding:4px 8px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:12px;text-align:left}
+.mp-fam-item:hover,.mp-fam-item.active{background:var(--chip-on);box-shadow:var(--lift)}
+.mp-fam-item.active .mp-fam-name{color:var(--tint-ink);font-weight:600}
+.mp-fam-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-fam-meta{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--ink3);font-size:11px}
+.mp-arrow{font-size:13px;color:var(--ink3)}
+.mp-back{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:3px 8px;margin-bottom:4px;border:0;border-bottom:1px dashed var(--line);border-radius:6px;background:var(--sunk);color:var(--accent);font-size:12px;font-weight:600;text-align:left}
+.mp-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:30px;padding:5px 8px;border:0;border-radius:7px;background:transparent;color:var(--ink);font-size:12px;text-align:left}
+.mp-item:hover,.mp-item.focused{background:var(--sunk)}
+.mp-item.selected{background:var(--tint);color:var(--tint-ink);font-weight:600}
+.mp-item.legacy{opacity:.82}
+.mp-item-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;flex:1 1 auto}
+.mp-item-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mp-item-sub{flex-basis:100%;font:10.5px/1.3 var(--mono);color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-mini-badge{font-size:10px;padding:0 5px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.mp-legacy-toggle{display:flex;align-items:center;width:100%;min-height:26px;padding:3px 8px;margin-top:4px;border:0;border-top:1px dashed var(--line);border-radius:6px;background:transparent;color:var(--muted);font-size:11.5px;text-align:left}
+.mp-legacy-toggle:hover{color:var(--ink);background:var(--sunk)}
+.mp-empty{padding:18px 10px;text-align:center;font-size:12px;color:var(--muted)}
+.mp-foot{padding:7px 8px;border-top:1px solid var(--line);background:var(--sunk);display:grid;gap:6px}
+.mp-custom-btn{width:100%;min-height:26px;padding:3px 8px;border:1px dashed var(--edge);border-radius:7px;background:var(--card);color:var(--accent);font-size:11.5px;text-align:left}
+.mp-custom-row{display:flex;gap:5px;align-items:center}
+.mp-custom-row input{flex:1 1 110px;min-width:0;min-height:26px;padding:2px 8px;font-size:12px}
+.mp-custom-row button{flex:none;min-height:26px;padding:2px 9px;font-size:11.5px}
+.mp-legend{display:flex;align-items:center;gap:10px;font-size:10.5px;color:var(--ink3);padding:0 2px}
+.collab-slider-card{grid-column:span 2;display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);min-width:0}
+@media(max-width:540px){.collab-slider-card{grid-column:1 / -1}}
+.collab-slider-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.collab-slider-head>span{font-size:12px;font-weight:500;color:var(--muted)}
+.collab-slider-head>strong{font-size:12px;font-weight:600;color:var(--tint-ink)}
+.collab-range{width:100%;min-height:0;padding:0;margin:2px 0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
+.collab-ticks{display:grid;grid-template-columns:repeat(6,1fr);font-size:10.5px;color:var(--ink3);text-align:center}
+.collab-ticks span.active{color:var(--accent);font-weight:600}
+.lex-details{grid-column:1 / -1;margin-top:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.lex-details summary{font-size:12px;font-weight:500;color:var(--muted)}
+.lex-body{display:grid;gap:12px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.lex-cool-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}
+.lex-cool-row label{flex:0 1 140px;min-width:110px}
+.lex-cool-note{font-size:11.5px;color:var(--tint-ink);padding-bottom:6px}
+.lex-pinned{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lex-sec{display:grid;gap:6px}
+.lex-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lex-sec-head strong{font-size:12px;font-weight:600;color:var(--ink)}
+.lex-sec-head small{font-size:11px;color:var(--ink3)}
+.lex-tags{display:flex;flex-wrap:wrap;gap:6px}
+.lex-tag{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 4px 0 9px;border-radius:99px;border:1px solid var(--edge);background:var(--card);font-size:11.5px;color:var(--ink)}
+.lex-tag.muted-tag{background:var(--sunk);color:var(--muted);border-style:dashed;padding:0 8px}
+.lex-tag .lex-badge{font-size:10px;line-height:1.3;padding:1px 5px;border-radius:99px;background:var(--chip);color:var(--ink3);font-weight:500}
+.lex-tag .lex-badge.auto{background:var(--tint);color:var(--tint-ink)}
+.lex-tag .lex-restore{display:inline-flex;align-items:center;gap:5px;padding:0 2px}
+.lex-tag button{min-height:20px;padding:0 5px;border:0;background:transparent;font-size:11.5px;color:inherit}
+.lex-tag button:hover:not(:disabled){background:var(--chip);border-radius:99px}
+.lex-tag .lex-del{color:var(--ink3);font-weight:600}
+.lex-tag .lex-del:hover:not(:disabled){color:var(--danger)}
+.lex-add{display:flex;gap:6px;align-items:center;max-width:280px}
+.lex-add input{flex:1 1 120px;min-height:26px;padding:2px 8px;font-size:12px}
+.lex-add button{min-height:26px;padding:0 10px;font-size:11.5px;flex:none}
+.lex-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line)}
+.lex-foot button{min-height:26px;padding:0 10px;font-size:11.5px}
+.hook-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;padding-top:8px;border-top:1px dashed var(--line)}
+.hook-row button{min-height:26px;padding:2px 9px;font-size:11.5px}
+.guard-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 12px}
+.guard-metrics>*{padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--sunk);min-width:0}
+.guard-metrics small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guard-metrics strong{display:block;margin-top:2px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+/* ── Live Workflow Run & Inspector (Batch D2) ───────── */
+.run-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);border-inline-start:3px solid var(--accent);background:var(--sunk)}
+.run-banner.compact{padding:7px 10px}
+.run-banner.st-blocked{border-inline-start-color:var(--alert);background:color-mix(in srgb,var(--alert) 8%,var(--sunk))}
+.run-banner.st-degraded{border-inline-start-color:var(--alert)}
+.run-banner.st-ok{border-inline-start-color:var(--ok)}
+.run-banner.st-fail,.run-banner.st-stale{border-inline-start-color:var(--danger);background:color-mix(in srgb,var(--danger) 7%,var(--sunk))}
+.run-banner-info{min-width:0;flex:1 1 220px;display:grid;gap:3px}
+.run-banner-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.run-banner-goal{font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.run-banner-meta{font-size:11.5px;color:var(--muted)}
+.run-banner-actions{display:flex;align-items:center;gap:6px;flex:none}
+.run-pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:600;white-space:nowrap;background:var(--chip);color:var(--muted)}
+.run-pill.st-running{background:var(--tint);color:var(--tint-ink)}
+.run-pill.st-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.run-pill.st-degraded,.run-pill.st-blocked{background:color-mix(in srgb,var(--alert) 18%,transparent);color:var(--alert)}
+.run-pill.st-fail,.run-pill.st-stale{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.run-pill.st-skipped{opacity:.75}
+#lanes .lane-node.st-running{border-inline-start-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+#lanes .lane-node.st-ok{border-inline-start-color:var(--ok)}
+#lanes .lane-node.st-degraded{border-inline-start-color:var(--alert)}
+#lanes .lane-node.st-blocked{border-inline-start-color:var(--alert);background:color-mix(in srgb,var(--alert) 8%,var(--card))}
+#lanes .lane-node.st-fail{border-inline-start-color:var(--danger);background:color-mix(in srgb,var(--danger) 7%,var(--card))}
+#lanes .lane-node.st-stale{border-inline-start-color:var(--danger);border-inline-start-style:dashed}
+#lanes .lane-node.st-skipped{opacity:.52;border-inline-start-style:dashed;border-inline-start-color:var(--ink3)}
+#lanes .lane-node.dyn-card{margin-top:5px;border-style:dashed}
+#lanes .lane-node .run-pill{align-self:flex-start;margin-top:4px}
+.rail-step.st-running{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.rail-step.st-ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--edge))}
+.rail-step.st-degraded,.rail-step.st-blocked{border-color:color-mix(in srgb,var(--alert) 60%,var(--edge))}
+.rail-step.st-fail,.rail-step.st-stale{border-color:color-mix(in srgb,var(--danger) 60%,var(--edge))}
+.rail-run-btn{margin-top:2px;align-self:flex-start;min-height:24px;padding:1px 8px;font-size:11px}
+.insp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.insp-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.insp-head-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.insp-link{font-size:11.5px;color:var(--accent)}
+.insp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.insp-kv{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:0}
+.insp-kv small{display:block;font-size:10.5px;color:var(--muted)}
+.insp-kv strong{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.insp-callout{padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.insp-callout.warn{border:1px solid color-mix(in srgb,var(--alert) 40%,transparent);background:color-mix(in srgb,var(--alert) 9%,transparent);color:var(--alert)}
+.insp-callout.err{border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 9%,transparent);color:var(--danger)}
+.insp-summary{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:12px;line-height:1.55;color:var(--ink);white-space:pre-wrap;max-height:160px;overflow:auto}
+.insp-events{display:grid;gap:4px}
+.insp-sec-label{font-size:11px;font-weight:600;color:var(--muted)}
+.insp-events .mini-list li{grid-template-columns:auto minmax(0,1fr)}
+.insp-events .mini-list span{white-space:normal}
+.insp-ops{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--line)}
+.run-hist-list{display:grid;gap:8px}
+.run-hist-card{border:1px solid var(--line);border-radius:10px;background:var(--sunk);overflow:hidden}
+.run-hist-head{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:0;background:transparent;text-align:left}
+.run-hist-head:hover{background:var(--card)}
+.run-hist-main{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.run-hist-main strong{font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run-hist-main small{font-size:11px;color:var(--muted)}
+.run-hist-detail{padding:10px 12px;border-top:1px dashed var(--line);background:var(--card);display:grid;gap:8px}
+.run-hist-sum{margin:0;font-size:12px;color:var(--ink);line-height:1.55}
+.run-hist-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.run-hist-steps li{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);display:grid;gap:3px}
+.run-hist-step-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.run-hist-step-top small{margin-left:auto;font-size:11px;color:var(--muted)}
+.run-hist-note{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.run-hist-err{font-size:11.5px;color:var(--danger);overflow-wrap:anywhere}
+
+/* ── 01 阵型调控 ─────────────────────────────────────── */
+#flow{min-width:0;overflow-wrap:anywhere}
+#presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+#presets button{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:66px;padding:11px 14px;border-radius:11px;text-align:left;white-space:normal}
+#presets button strong{font-size:13.5px;font-weight:600;color:var(--ink)}
+#presets button small{font-size:11.5px;line-height:1.5;color:var(--muted)}
+#presets button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
+#presets button[aria-pressed=true] strong{color:var(--tint-ink)}
+#pauseHint:not(:empty){display:flex;gap:9px;align-items:baseline;padding:9px 12px;border-radius:9px;background:var(--sunk);color:var(--muted);font-size:12.5px}
+#pauseHint:not(:empty)::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);transform:translateY(-1px)}
+#warnings:not(:empty){margin-top:10px;padding:10px 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--alert) 35%,transparent);background:color-mix(in srgb,var(--alert) 7%,transparent);font-size:12.5px;display:grid;gap:4px}
+#source{display:block;margin-top:10px;font:11.5px/1.5 var(--mono);color:var(--ink3);overflow-wrap:anywhere}
+#flow select,#flow input:not([type=checkbox]):not([type=range]){width:100%;min-width:0;text-overflow:ellipsis}
+#lanes{--tracks:minmax(68px,108px) repeat(3,minmax(0,1fr));margin-top:4px}
+#lanes.extra{--tracks:minmax(64px,92px) repeat(4,minmax(0,1fr))}
+.swim-row{display:grid;grid-template-columns:var(--tracks);gap:clamp(3px,.6vw,10px);padding-block:8px;border-top:1px dashed var(--line)}
+.swim-row:first-child{border-top:0;padding-top:0}
+.swim-row>*,.lane-node,.lane-head,.rail-step{min-width:0;overflow-wrap:anywhere}
+.lane-head{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:clamp(5px,.8vw,10px)}
+.lane-title{display:flex;flex-direction:column;gap:3px}
+.lane-ix{font:600 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--ink3)}
+.lane-name{font-size:clamp(.72rem,1.3vw,.86rem);font-weight:600;color:var(--ink)}
+.lane-tip{font-size:11px;line-height:1.45;color:var(--alert)}
+#lanes label{font-size:clamp(.64rem,1.1vw,.74rem);gap:3px}
+#lanes :is(select,input,button){padding:3px clamp(3px,.5vw,8px);min-height:28px;max-width:100%;font-size:clamp(.68rem,1.3vw,.82rem)}
+#lanes .lane-add{justify-content:flex-start;white-space:normal;text-align:left;color:var(--accent)}
+.row-label{align-self:center;font-size:12px;color:var(--muted)}
+.row-label>small{font-size:11px}
+#lanes .lane-node{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:7px 9px;text-align:start;white-space:normal;border-radius:9px;border:1px solid var(--edge);border-inline-start:3px solid var(--accent);background:var(--card);font-size:clamp(.7rem,1.3vw,.84rem);font-weight:600;line-height:1.35;color:var(--ink)}
+#lanes .lane-node small{display:block;font-weight:400;font-size:clamp(.64rem,1.1vw,.76rem);line-height:1.45;color:var(--muted)}
+#lanes .lane-node .badge{align-self:flex-start;margin-top:4px;color:var(--tint-ink)}
+#lanes .lane-node:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 50%,var(--edge));border-inline-start-color:var(--accent);background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.inactive{opacity:.5}
+#lanes .lane-node.inactive{border-inline-start-style:dashed;border-inline-start-color:var(--ink3)}
+.stage{background:var(--sunk);border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-top:12px}
+#editor{display:grid;gap:10px;border-inline-start:3px solid var(--accent)}
+#editor h3{font-size:13px}
+.editor-foot{display:flex;justify-content:flex-end}
+#rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.rail-step{display:flex;flex-direction:column;gap:7px;padding:11px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--card)}
+.rail-step .toggle{font-weight:600}
+.rail-note{font-size:11px;color:var(--ink3)}
+.rail-note.ask{color:var(--alert)}
+.goal-row{display:grid;gap:8px}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples button{min-height:26px;padding:0 11px;border-radius:99px;font-size:12px;color:var(--muted);background:var(--sunk);border-color:var(--line)}
+#dry{margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:14px 0}
+.metrics>*{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--sunk)}
+.metrics small{display:block;font-size:11.5px;color:var(--muted)}
+.metrics strong{display:block;margin-top:3px;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.metrics.compact{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.metrics.compact>*{padding:9px 11px}
+.metrics.compact strong{font-size:16px}
+.checks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px}
+.checks li{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink)}
+.checks li::before{content:"✓";flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10.5px;font-weight:700;background:var(--tint);color:var(--tint-ink)}
+.checks li.warn{color:var(--alert)}
+.checks li.warn::before{content:"!";background:color-mix(in srgb,var(--alert) 16%,transparent);color:var(--alert)}
+.phases{display:grid}
+.phase{position:relative;padding:0 0 16px 32px}
+.phase::before{content:"";position:absolute;left:10px;top:24px;bottom:2px;width:1px;background:var(--edge)}
+.phase:last-child{padding-bottom:0}
+.phase:last-child::before{display:none}
+.phase-ix{position:absolute;left:0;top:0;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:600 10.5px/1 var(--mono);background:var(--card);border:1px solid var(--edge);color:var(--muted)}
+.phase h3{font-size:13px;margin:1px 0 6px}
+.op{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:3px 0;font-size:12.5px;color:var(--muted)}
+.op b{color:var(--ink);font-weight:600}
+.op-model{font-size:11.5px;padding:1px 6px;border-radius:5px;background:var(--chip);color:var(--ink)}
+
+/* ── 02 Prompt 实验室 ───────────────────────────────── */
+#text{font:12.5px/1.75 var(--mono)}
+#chips button{min-height:24px;padding:0 9px;border-radius:99px;font:11.5px var(--mono);color:var(--muted);background:var(--sunk);border-color:var(--line)}
+#count{display:block;font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+#count.warn{color:var(--alert)}
+#lab aside.panel{position:sticky;top:74px}
+#compiled{max-height:min(68vh,720px);overflow:auto;margin:0}
+
+/* ── 03 监控 · Diff · 急停 ───────────────────────────── */
+#jobs p{overflow-wrap:anywhere}
+.job-list{display:grid;gap:8px}
+.job-row{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.job-main{flex:1 1 220px;min-width:0;display:grid;gap:3px}
+.job-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.job-title{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.job-meta{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.job-row .job-id{font-size:11px;color:var(--ink3);font-family:var(--mono)}
+.job-row button{margin-left:auto}
+.sub-title{margin:16px 0 8px;font-size:12px;font-weight:600;color:var(--muted)}
+.mini-list{list-style:none;margin:0 0 8px;padding:0;display:grid}
+.mini-list li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 2px;border-top:1px solid var(--line);font-size:12.5px}
+.mini-list li:first-child{border-top:0}
+.mini-list time{font:11.5px var(--mono);color:var(--ink3)}
+.mini-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;margin:2px 0 12px}
+.filters label:not(.check){min-width:130px}
+.picker-row{margin-bottom:10px}
+.picker-row select{width:100%;font-family:var(--mono);font-size:12px}
+.inline-field{display:flex;align-items:flex-end;gap:8px}
+.inline-field label{flex:1;min-width:0}
+#worktree{font-family:var(--mono);font-size:12.5px}
+#diff{max-height:340px;overflow:auto}
+.compose{margin:0 0 12px;padding:10px 14px;border:1px dashed var(--edge);border-radius:11px}
+.compose summary{color:var(--accent);font-weight:600}
+.compose[open]{background:var(--sunk);border-style:solid;border-color:var(--line)}
+.ai-draft-bar{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.ai-draft-bar label{flex:1 1 220px;min-width:0}
+.ai-draft-bar select{width:100%}
+.ai-draft-actions{display:flex;align-items:center;gap:6px;flex:none}
+.draft-meta{display:block;margin-top:7px;font-size:12px;color:var(--tint-ink)}
+.draft-meta:empty{display:none}
+.draft-meta.warn{color:var(--alert)}
+#cardFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:12px}
+#cardFields.draft-filled textarea{border-color:color-mix(in srgb,var(--accent) 55%,var(--edge))}
+#cards{display:grid;gap:10px}
+.hcard{padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:var(--sunk)}
+.hcard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#health{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.health-chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--sunk);font-size:12px;font-weight:500;color:var(--ink)}
+.health-chip i{width:6px;height:6px;border-radius:50%;background:var(--ink3)}
+.health-chip.ok i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+.health-chip.bad i{background:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent)}
+.health-chip.bad small{color:var(--danger)}
+.health-chip small{font-size:11px;color:var(--ink3)}
+
+/* ── 04 用量统计 ─────────────────────────────────────── */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.toolbar .spacer{flex:1}
+#usageRange{min-width:110px}
+#sourcePill{height:auto;line-height:1.5;padding:2px 9px;white-space:normal}
+#apps{margin:12px 0 0}
+#kpis strong{font-size:22px}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.chart-head small{font-size:11.5px;color:var(--ink3)}
+#chart svg{display:block;width:100%;height:auto;max-height:220px;overflow:visible}
+#chart .bar-rect{fill:var(--accent);opacity:.8;transition:opacity .15s}
+#chart .bar-rect:hover{opacity:1}
+#chart .bar-rect.zero{opacity:.22}
+#chart .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+#chart .base{stroke:var(--edge);stroke-width:1}
+#chart text{fill:var(--ink3);font:10.5px var(--mono)}
+.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.table-scroll table{border-collapse:collapse;width:100%;font-size:12.5px}
+.table-scroll th{position:sticky;top:0;background:var(--sunk);padding:8px 12px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);border-bottom:1px solid var(--edge);white-space:nowrap}
+.table-scroll td{padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.table-scroll tbody tr:last-child td{border-bottom:0}
+.table-scroll tbody tr:hover td{background:var(--sunk)}
+.table-scroll .num{text-align:right}
+.table-scroll .empty{border:0;border-top:1px solid var(--line);border-radius:0}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.pager small{font-size:12px;font-variant-numeric:tabular-nums}
+#syncTime{display:block;margin-top:12px;font:11.5px/1.6 var(--mono);color:var(--ink3);overflow-wrap:anywhere}
+
+/* ── Toast & dialogs ────────────────────────────────── */
+#notice{position:fixed;left:50%;bottom:20px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:9px;max-width:min(560px,calc(100% - 32px));padding:9px 16px 9px 14px;border-radius:11px;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.5;box-shadow:0 10px 28px rgba(0,0,0,.2);cursor:pointer;animation:toast .2s ease-out}
+#notice:empty{display:none}
+#notice::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok)}
+#notice.warn{color:var(--bg)}
+#notice.warn::before{background:var(--danger)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,6px)}}
+dialog{max-width:520px;width:calc(100% - 24px);border:1px solid var(--edge);border-radius:14px;padding:20px 22px;background:var(--card);color:var(--ink);box-shadow:0 18px 48px rgba(0,0,0,.24)}
+dialog::backdrop{background:rgba(12,18,16,.46);backdrop-filter:blur(2px)}
+dialog h3{margin-bottom:10px;font-size:15px}
+dialog p{margin:6px 0;line-height:1.7;font-size:13px;color:var(--ink)}
+dialog ul{margin:8px 0 4px;padding-left:1.1rem;font-size:12.5px;line-height:1.7;color:var(--muted)}
+dialog li+li{margin-top:4px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+
+/* ── Responsive & motion ────────────────────────────── */
+@media(max-width:780px){.cols{grid-template-columns:minmax(0,1fr)}#lab aside.panel{position:static}}
+@media(max-width:540px){.hd-sub,.hd-mark{display:none}.tab-ix{display:none}nav.tabs button{padding:0 10px}}
+@media(max-width:460px){.panel{padding:14px}.stage{padding:12px}.metrics.compact{grid-template-columns:minmax(0,1fr)}.inline-field{flex-direction:column;align-items:stretch}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="hd" id="appHeader" data-running="false">
+  <div class="hd-brand">
+    <svg class="hd-logo" viewBox="0 0 24 24" aria-hidden="true">
+      <title>经纬 · WARP</title>
+      <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none">
+        <path d="M6 4v16M12 4v16M18 4v16" opacity=".35"/>
+        <path d="M3 12h18"/>
+      </g>
+      <circle class="hd-node" cx="12" cy="12" r="2.6"/>
+    </svg>
+    <div class="hd-text">
+      <h1 class="hd-name">经纬<span class="hd-mark">WARP</span></h1>
+      <p class="hd-sub">多模协同，经纬成章。</p>
+    </div>
+  </div>
+  <div class="hd-tools" role="toolbar" aria-label="顶部工具">
+    <button id="ask" class="hd-ask" hidden><i class="hd-dot" aria-hidden="true"></i><span>分析监控状态</span><b id="hdRunCount" class="hd-count" hidden></b></button>
+    <span class="hd-sep" id="hdSep" hidden></span>
+    <div class="hd-seg" id="paletteSeg" role="radiogroup" aria-label="外观切换">
+      <button type="button" role="radio" data-palette="light" aria-checked="false" title="清爽浅色"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></button>
+      <button type="button" role="radio" data-palette="host" aria-checked="true" title="跟随宿主"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none" opacity=".75"/></svg></button>
+      <button type="button" role="radio" data-palette="soft-dark" aria-checked="false" title="柔和深灰"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" aria-label="工作区">
+  <button data-tab="flow" title="流程阵型调控台" aria-selected="true"><span class="tab-ix" aria-hidden="true">01</span>阵型调控</button>
+  <button data-tab="lab" title="自定义 Prompt 实验室" aria-selected="false"><span class="tab-ix" aria-hidden="true">02</span>Prompt 实验室</button>
+  <button data-tab="board" title="交接黑板 &amp; 监控复盘" aria-selected="false"><span class="tab-ix" aria-hidden="true">03</span>监控 · Diff · 急停</button>
+  <button data-tab="usage" aria-selected="false"><span class="tab-ix" aria-hidden="true">04</span>用量统计</button>
+</nav>
+<p class="note" id="notice" role="status" title="点击关闭"></p>
+<main>
+
+<!-- 01 阵型调控 -->
+<section id="flow">
+  <div class="page-head">
+    <div><span class="eyebrow">01 · Formation</span><p class="lead">为一次任务排兵布阵：几个模型参与、谁来执笔、在哪里停下等你拍板。改动先在本地暂存，保存后才会生效。</p></div>
+    <div class="page-actions"><span id="dirtyBadge" class="dirty-badge" hidden>有未保存改动</span><button class="primary" id="saveFlowTop">保存工作流</button></div>
+  </div>
+  <section id="collabBar" class="collab-bar" aria-live="polite" hidden></section>
+  <section id="connBar" class="conn-bar" aria-live="polite"></section>
+  <div id="degradeBanner" class="degrade-banner" role="status" hidden></div>
+
+  <article class="panel">
+    <div class="sec-head"><div class="sec-title"><h2>阵型与自主权</h2><button type="button" class="help-btn" data-help="workflow" aria-label="查看阵型与自主权详细说明" title="查看详细说明">?</button></div></div>
+    <small class="sec-desc">先选一套预设阵型，再细调顾问协作方式、自主权与审查上限。切换预设只改拓扑，不会抹掉已经填好的模型与文案。</small>
+    <div id="presets"></div>
+    <div class="fields" id="policy"></div>
+    <small id="pauseHint" aria-live="polite"></small>
+    <div id="warnings" role="status" class="warn"></div>
+    <small id="source"></small>
+  </article>
+
+  <article class="panel">
+    <div class="sec-head"><div class="sec-title"><h2>岗位与协作顺序</h2><button type="button" class="help-btn" data-help="lanes" aria-label="查看岗位与协作顺序详细说明" title="查看详细说明">?</button></div><button type="button" id="refreshModelsBtn" title="重新扫描本机配置、实测记录与 Codex CLI 目录">↻ 刷新模型</button></div>
+    <small class="sec-desc">每一列是一个固定岗位，自上而下就是执行顺序。在列头更换员工与型号；点击任意节点，可改写职责或单独覆盖型号。</small>
+    <div id="runBanner" class="run-banner" hidden></div>
+    <div id="lanes"></div>
+    <section id="editor" class="stage" hidden></section>
+  </article>
+
+  <article class="panel">
+    <div class="sec-head"><div class="sec-title"><h2>交付横轨</h2><button type="button" class="help-btn" data-help="rail" aria-label="查看交付横轨详细说明" title="查看详细说明">?</button></div></div>
+    <small class="sec-desc">代码写完、主控核验通过后，按勾选顺序依次交付。纯本地仓库建议只保留「独立代码审查 · 自动检查 · 合并」。</small>
+    <div id="rail"></div>
+    <div class="panel-foot"><small>保存后写入本地配置文件，所有宿主共享。</small><div class="actions"><button class="primary" id="saveFlow">保存工作流</button></div></div>
+  </article>
+
+  <article class="panel">
+    <div class="sec-head"><div class="sec-title"><h2>流程彩排</h2><span class="tag">不调模型 · 不花钱</span><button type="button" class="help-btn" data-help="dryrun" aria-label="查看流程彩排详细说明" title="查看详细说明">?</button></div></div>
+    <small class="sec-desc">先在纸上把流程走一遍：不派活、不计费，看清每一步交给哪个模型、在哪里停下问你、顾问是否真的独立盲写。</small>
+    <div class="goal-row">
+      <label>彩排目标<input id="goal" value="给登录页新增短信验证码并补齐单测"></label>
+      <div class="samples"><button data-goal="给登录页新增短信验证码并补齐单测">示例 · 新增功能</button><button data-goal="排查接口偶发超时并修复，补充回归测试">示例 · 排查修复 Bug</button></div>
+    </div>
+    <div id="dry" aria-live="polite"></div>
+  </article>
+</section>
+
+<!-- 02 Prompt 实验室 -->
+<section id="lab" hidden>
+  <div class="page-head">
+    <div><span class="eyebrow">02 · Prompt Lab</span><p class="lead">为每位 AI 员工写一份岗位守则：可以在默认模板后面追加个人偏好，也可以整体覆盖。右侧会实时显示最终发出的派活信。</p></div>
+  </div>
+  <div class="cols">
+    <article class="panel">
+      <div class="sec-head"><div class="sec-title"><h2>编辑模板</h2><button type="button" class="help-btn" data-help="promptlab" aria-label="查看编辑模板详细说明" title="查看详细说明">?</button></div></div>
+      <small class="sec-desc">例如「始终用中文汇报」「重点检查安全边界」。改坏了也不怕，可以一键恢复默认。</small>
+      <div class="fields"><label>员工<select id="agent"></select></label><label>槽位（可选）<input id="slot" placeholder="留空 = 该员工的通用模板"></label><label>模式<select id="mode"><option value="append">追加 · append</option><option value="override">覆盖 · override</option></select></label></div>
+      <label>模板正文<textarea id="text" rows="14" placeholder="追加模式会保留默认模板；覆盖模式的正文必须包含 {{goal}}。"></textarea></label>
+      <div class="chips" id="chips" aria-label="插入占位符"></div>
+      <small id="count"></small>
+      <div class="panel-foot"><button class="ghost" id="reset">恢复默认</button><div class="actions"><button class="primary" id="savePrompt">保存模板</button></div></div>
+    </article>
+    <aside class="panel">
+      <div class="sec-head"><div class="sec-title"><h2>实时编译预览</h2><button type="button" class="help-btn" data-help="compiled" aria-label="查看实时编译预览详细说明" title="查看详细说明">?</button></div></div>
+      <small class="sec-desc">最终拼装好、实际发给该员工的完整派活信，已自动脱敏。</small>
+      <pre id="compiled" aria-live="polite"></pre>
+    </aside>
+  </div>
+</section>
+
+<!-- 03 监控 · Diff · 急停 -->
+<section id="board" hidden>
+  <div class="page-head">
+    <div><span class="eyebrow">03 · Monitor</span><p class="lead">总指挥仪表盘：盯住后台任务、复核代码改动、交接进度；仅点击「AI 生成草稿」时才会调用后台轻量模型。</p></div>
+    <div class="page-actions"><button id="refresh">↻ 刷新看板</button></div>
+  </div>
+
+  <article class="panel">
+    <div class="sec-head">
+      <div class="sec-title"><h2>任务</h2><button type="button" class="help-btn" data-help="jobs" aria-label="查看运行中任务详细说明" title="查看详细说明">?</button></div>
+      <div class="seg" role="group" aria-label="任务视图"><button id="liveTab" aria-pressed="true">运行中</button><button id="historyTab" aria-pressed="false">历史记录</button><button id="runHistoryTab" aria-pressed="false">工作流历史</button></div>
+    </div>
+    <small class="sec-desc">后台正在执行的外部 AI 任务。发现方向跑偏，可以一键急停。</small>
+    <div id="jobs"></div>
+    <section id="historyPane" hidden>
+      <div class="filters">
+        <label>代理<select id="histAgent"><option value="all">全部</option><option>codex</option><option>claude</option><option>dsh</option><option>gemini</option></select></label>
+        <label class="check"><input id="external" type="checkbox" checked>包含外部会话</label>
+        <label class="check"><input id="titles" type="checkbox">显示外部标题</label>
+      </div>
+      <div id="historyRows" aria-live="polite"></div>
+    </section>
+    <section id="runHistoryPane" hidden aria-live="polite"></section>
+  </article>
+
+  <div class="cols">
+    <div>
+      <article class="panel">
+        <div class="sec-head"><div class="sec-title"><h2>工作树 Diff</h2><button type="button" class="help-btn" data-help="diff" aria-label="查看工作树 Diff 详细说明" title="查看详细说明">?</button></div></div>
+        <small class="sec-desc">看 AI 动了哪些文件、增删多少行，包含未跟踪的新文件，不用切到终端。</small>
+        <div class="picker-row"><label>选择最近工作区（自动汇总 Antigravity / 经纬 / Codex / Claude）<select id="worktreePicker"><option value="">— 选择最近工作区，或在下方手动输入 —</option></select></label></div>
+        <div class="inline-field"><label>Git 工作树路径<input id="worktree" placeholder="本地仓库绝对路径，例如 &lt;your-repo-path&gt;"></label><button id="readDiff" class="primary">读取 Diff</button></div>
+        <pre id="diff">选择或输入仓库路径后点「读取 Diff」</pre>
+      </article>
+      <article class="panel">
+        <div class="sec-head"><div class="sec-title"><h2>交接黑板</h2><button type="button" class="help-btn" data-help="handoff" aria-label="查看交接黑板详细说明" title="查看详细说明">?</button></div></div>
+        <small class="sec-desc">按五要素写交接便签，跨模型、跨软件接力也不丢上下文。支持选择最近对话由 AI 自动生成草稿，核对后再发布。</small>
+        <details class="compose" id="composeCard">
+          <summary>＋ 写一张交接卡</summary>
+          <div class="ai-draft-bar">
+            <label>从最近对话 AI 生成草稿<select id="convPicker"><option value="">— 请选择最近的对话 —</option></select></label>
+            <div class="ai-draft-actions">
+              <button type="button" id="refreshConvs" class="ghost" title="刷新最近对话列表">↻</button>
+              <button type="button" id="aiDraft" class="primary">✦ AI 生成草稿</button>
+              <small>预计调用 1 次外部轻量模型</small>
+            </div>
+          </div>
+          <small id="aiDraftMeta" class="draft-meta" aria-live="polite"></small>
+          <div id="cardFields"></div>
+          <div class="panel-foot"><small>「目标」与「下一步」为必填项</small><div class="actions"><button class="primary" id="publish">发布交接卡</button></div></div>
+        </details>
+        <div id="cards"></div>
+      </article>
+    </div>
+    <aside>
+      <article class="panel">
+        <div class="sec-head"><div class="sec-title"><h2>每周复盘</h2><button type="button" class="help-btn" data-help="weekly" aria-label="查看每周复盘详细说明" title="查看详细说明">?</button></div></div>
+        <small class="sec-desc">近 7 天经编排器派发的运行次数、返工、耗时与闲置岗位。</small>
+        <div id="weekly"></div>
+      </article>
+      <article class="panel">
+        <div class="sec-head"><div class="sec-title"><h2>工具健康</h2><button type="button" class="help-btn" data-help="health" aria-label="查看工具健康详细说明" title="查看详细说明">?</button></div><button type="button" id="probeHealthBtn">⚡ 连通测试</button></div>
+        <small class="sec-desc">Git、Codex CLI / 桌面版、Claude CLI、DSH 五路依赖与实测连通状态。</small>
+        <div class="chips" id="health"></div>
+      </article>
+    </aside>
+  </div>
+</section>
+
+<!-- 04 用量统计 -->
+<section id="usage" hidden>
+  <div class="page-head">
+    <div><span class="eyebrow">04 · Usage</span><p class="lead">本机的请求、成本与缓存一览。切换到「仅本插件任务」，可以单独核算经纬派活的真实消耗。</p></div>
+    <div class="page-actions"><button id="refreshUsage">↻ 刷新统计</button></div>
+  </div>
+
+  <article class="panel">
+    <div class="sec-head"><div class="sec-title"><h2>用量总览</h2><button type="button" class="help-btn" data-help="usage" aria-label="查看用量统计说明" title="查看口径说明">?</button></div></div>
+    <div class="toolbar">
+      <div class="seg scope-seg" role="group" aria-label="统计口径"><button type="button" id="scopeAll" aria-pressed="true">全部本机</button><button type="button" id="scopeBridge" aria-pressed="false">仅本插件任务</button></div>
+      <select id="usageRange" aria-label="统计周期"><option value="today">当天</option><option value="7d">近 7 天</option><option value="30d">近 30 天</option></select>
+      <span class="spacer"></span>
+      <small class="badge" id="sourcePill"></small>
+    </div>
+    <div id="apps" class="chips filter" role="group" aria-label="按应用筛选"></div>
+    <div class="metrics" id="kpis"></div>
+    <div class="chart-head"><h3>真实消耗趋势</h3><small>新增输入 + 写入缓存 + 输出</small></div>
+    <div id="chart"></div>
+  </article>
+
+  <article class="panel">
+    <div class="sec-head">
+      <div class="sec-title"><h2>明细</h2></div>
+      <div class="seg" role="group" aria-label="明细视图"><button id="logTab">请求日志</button><button id="modelsTab">按模型汇总</button></div>
+    </div>
+    <div id="usageRows" aria-live="polite"></div>
+    <small id="syncTime"></small>
+  </article>
+</section>
+</main>
+<dialog id="helpDialog"><h3 id="helpTitle"></h3><div id="helpBody"></div><div class="dlg-actions"><button type="button" class="primary" id="helpClose">知道了</button></div></dialog>
+<dialog id="confirmDialog"><h3>工作流还没保存</h3><p>你调整了阵型、模型或节点配置，这些改动还没有写入本地配置文件。要现在保存吗？</p><div class="dlg-actions"><button type="button" class="ghost" id="confirmCancel">留在此页</button><button type="button" id="confirmDiscard">暂不保存</button><button type="button" class="primary" id="confirmSave">保存并继续</button></div></dialog>
+<script>(()=>{var un={update_pipeline:"pipeline",dry_run:"dry-run",update_workflow:"workflow",workflow_dry_run:"workflow/dry-run"},zt=o=>un[o]??o.replace("_","/"),Ut=o=>["state","quota"].includes(o)?"GET":"POST";var Ot=(o,r,n)=>{let t=document.createElement(o);return r&&(t.className=r),n!==void 0&&(t.textContent=n),t};function et(o){if(o==null||o==="")return"—";let r=Number(o);if(!Number.isFinite(r)||r<0)return"—";if(r<1e3)return`${Math.round(r)}ms`;let n=Math.round(r/100);if(n<600)return`${(n/10).toFixed(1)} 秒`;let t=Math.round(r/1e3);if(t<3600){let pe=Math.floor(t/60),f=t%60;return f?`${pe} 分 ${f} 秒`:`${pe} 分`}let q=Math.floor(t/3600),I=Math.floor(t%3600/60);return I?`${q} 小时 ${I} 分`:`${q} 小时`}var ut=o=>o==null||o===""||!Number.isFinite(Number(o))?"—":Number(o).toLocaleString("zh-CN"),ht=o=>o?new Date(o).toLocaleString("zh-CN",{hour12:!1,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}):"—";function Ze(o,r){let n=Ot("div","empty");return n.append(Ot("strong",null,o)),r&&n.append(Ot("small",null,r)),n}var pn={running:["运行中","run"],in_progress:["运行中","run"],started:["运行中","run"],queued:["排队中","muted"],pending:["排队中","muted"],answered:["已完成","ok"],completed:["已完成","ok"],done:["已完成","ok"],succeeded:["成功","ok"],success:["成功","ok"],failed:["失败","bad"],error:["出错","bad"],timeout:["超时","bad"],timed_out:["超时","bad"],cancelled:["已取消","muted"],canceled:["已取消","muted"],interrupted:["已中断","muted"]};function qt(o){let[r,n]=pn[String(o??"").toLowerCase()]??[o??"—","muted"];return Ot("span","pill "+n,String(r))}async function Gt(o){try{return await navigator.clipboard.writeText(o),"已复制指令，回聊天框粘贴发送即可"}catch{return`请在聊天框发送：${o}`}}var At={pending:{glyph:"○",text:"待执行",cls:"st-pending"},running:{glyph:"●",text:"进行中",cls:"st-running"},succeeded:{glyph:"✓",text:"已完成",cls:"st-ok"},degraded:{glyph:"✓",text:"降级完成",cls:"st-degraded"},blocked:{glyph:"⏸",text:"等你确认",cls:"st-blocked"},skipped:{glyph:"—",text:"已跳过",cls:"st-skipped"},failed:{glyph:"✕",text:"失败",cls:"st-fail"},stale:{glyph:"⚠",text:"失联/超时",cls:"st-stale"},cancelled:{glyph:"⊘",text:"已取消",cls:"st-skipped"}};function P(o,r,n){let t=document.createElement(o);return r&&(t.className=r),n!==void 0&&(t.textContent=n),t}function bt(o){return o?o.derivedStatus==="stale"||o.stale?"stale":o.status||"pending":"pending"}function vt(o){let r=At[o]??At.pending;return P("span",`run-pill ${r.cls}`,`${r.glyph} ${r.text}`)}function Kt(o,r=Date.now()){if(!o?.startedAt)return null;let n=o.finishedAt??r;return Math.max(0,n-o.startedAt)}function Qt(o,r,{designMode:n=!1,onToggleDesign:t}={}){if(!o)return;if(!r){o.hidden=!0,o.replaceChildren();return}let q=bt(r),I=Array.isArray(r.steps)?r.steps:[],pe=I.filter(M=>M.status!=="skipped"),f=pe.filter(M=>["succeeded","degraded"].includes(M.status)).length,fe=r.startedAt?Math.max(0,(r.finishedAt??Date.now())-r.startedAt):null;o.hidden=!1,o.className=`run-banner ${At[q]?.cls??"st-pending"}${n?" compact":""}`;let c=P("div","run-banner-info"),Se=P("div","run-banner-head");Se.append(vt(q),P("strong","run-banner-goal",r.goal||"当前工作流运行"));let $=[`进度 ${f}/${pe.length||I.length}`,r.preset?`阵型 ${r.preset}`:"",fe!=null?`已耗时 ${et(fe)}`:"",r.degraded?"含降级节点":"",n?"当前为蓝图设计态":"点击任意节点查看实时详情"].filter(Boolean);c.append(Se,P("small","run-banner-meta",$.join(" · ")));let me=P("div","run-banner-actions"),i=P("button",n?"primary":"ghost",n?"回到运行态":"切换设计态");i.type="button",i.onclick=()=>t?.(!n),me.append(i),o.replaceChildren(c,me)}function Zt(o,r,n,{canEditBlueprint:t=!1,onEditBlueprint:q,onSendCmd:I,onCancelJob:pe,onClose:f}={}){if(o.replaceChildren(),!r||!n){o.hidden=!0;return}o.hidden=!1;let fe=bt(r),c=P("div","insp-head"),Se=P("div","insp-title");Se.append(P("h3","",r.title||r.nodeId),vt(fe)),r.dynamic&&Se.append(P("span","mp-mini-badge","动态追加"));let $=P("div","insp-head-actions");if(t){let R=P("button","ghost insp-link","✎ 编辑节点文案");R.type="button",R.onclick=()=>q?.(r.nodeId),$.append(R)}let me=P("button","ghost","收起");me.type="button",me.onclick=()=>f?.(),$.append(me),c.append(Se,$);let i=P("div","insp-grid"),M=r.actualAgent||r.agent||"主控",he=r.observedModel?`${r.observedModel}（实测）`:r.configuredModel?`${r.configuredModel}（配置）`:"跟随宿主",Oe=Kt(r),m=[["节点标识",r.nodeId],["执行代理",M],["使用模型",he],["阶段耗时",Oe!=null?et(Oe):"未开始"]];for(let[R,K]of m){let Z=P("div","insp-kv");Z.append(P("small","",R),P("strong","",String(K))),i.append(Z)}if(o.append(c,i),r.blockReason){let R=P("div","insp-callout warn",`⏸ 等待原因：${r.blockReason==="ask_question"?"主控正在聊天框向你提问，回复后将自动继续":r.blockReason}`);o.append(R)}r.degradedReason&&o.append(P("div","insp-callout warn",`⚠ 降级说明：${r.degradedReason}`)),r.error&&o.append(P("div","insp-callout err",`✕ 报错详情：${r.error}`)),r.summary&&o.append(P("div","insp-summary",r.summary));let oe=Array.isArray(r.events)?r.events.slice(-5):[];if(oe.length){let R=P("div","insp-events");R.append(P("small","insp-sec-label",`最近执行动态（${oe.length}）`));let K=P("ul","mini-list");for(let Z of oe){let ne=P("li"),Ne=P("time","",ht(Z.at));ne.append(Ne,P("span","",Z.text||"")),K.append(ne)}R.append(K),o.append(R)}let U=P("div","insp-ops"),te=n.status==="running"||n.status==="blocked",re=String(n.runId||"").replace(/[^a-zA-Z0-9-]/g,"").slice(0,8),J=String(r.nodeId||"").replace(/[^\p{L}\p{N}_.:-]/gu,"").slice(0,80);if(pe&&te&&r.jobId&&["running","blocked"].includes(r.status)&&["codex","claude","dsh"].includes(r.actualAgent)){let R=P("button","danger","一键急停该外部任务");R.type="button",R.onclick=async()=>{R.disabled=!0;try{await pe?.({agent:r.actualAgent,jobId:r.jobId,runId:n.runId})}finally{R.disabled=!1}},U.append(R)}if(te&&fe==="blocked"&&r.blockReason!=="ask_question"&&J){let R=`确认通过工作流(${re})节点 ${J}，请继续推进下一步。`,K=P("button","primary","发回聊天框：确认并继续");K.type="button",K.title=R,K.onclick=()=>I?.(R),U.append(K)}if(te&&(fe==="failed"||fe==="stale")&&J){let R=`请重试工作流(${re})节点 ${J}。`,K=P("button","primary","发回聊天框：重试此步");K.type="button",K.title=R,K.onclick=()=>I?.(R);let Z=`请跳过工作流(${re})节点 ${J} 并继续推进后续步骤。`,ne=P("button","ghost","发回聊天框：跳过此步");ne.type="button",ne.title=Z,ne.onclick=()=>I?.(Z),U.append(K,ne)}U.childElementCount&&o.append(U)}function Xt(o,r,{selectedRunId:n=null,onSelect:t}={}){if(!o)return;let q=o.contains(document.activeElement)?document.activeElement?.dataset?.runId:null,I=Array.isArray(r)?r:[];if(!I.length){o.replaceChildren(Ze("暂无工作流运行记录","在对话中确认启动方案并开始执行后，工作流运行轨迹会自动记录在这里供复盘。"));return}let pe=P("div","run-hist-list");for(let f of I){let fe=bt(f),c=(f.steps??[]).filter(he=>he.status!=="skipped"),Se=c.filter(he=>["succeeded","degraded"].includes(he.status)).length,$=n===f.runId,me=P("article",`run-hist-card${$?" open":""}`),i=P("button","run-hist-head");i.type="button",i.dataset.runId=f.runId,i.setAttribute("aria-expanded",String($));let M=P("div","run-hist-main");if(M.append(P("strong","",f.goal||"未命名运行"),P("small","",`${ht(f.startedAt)} · ${Se}/${c.length} 步完成${f.preset?" · "+f.preset:""}${f.degraded?" · 含降级":""}`)),i.append(vt(fe),M,P("span","mp-arrow",$?"▾":"›")),i.onclick=()=>t?.($?null:f.runId),me.append(i),$){let he=P("div","run-hist-detail");f.summary&&he.append(P("p","run-hist-sum",f.summary)),f.error&&he.append(P("div","insp-callout err",f.error));let Oe=P("ul","run-hist-steps");for(let m of f.steps??[]){if(m.status==="skipped"&&!m.dynamic&&!m.startedAt&&!m.summary&&!m.error&&!m.events?.length)continue;let U=bt(m),te=P("li"),re=P("div","run-hist-step-top"),J=m.observedModel||m.configuredModel||"",R=Kt(m,f.finishedAt??Date.now());re.append(vt(U),P("strong","",m.title||m.nodeId),P("small","",[m.actualAgent||m.agent||"主控",J,R!=null?et(R):""].filter(Boolean).join(" · "))),te.append(re),m.error?te.append(P("small","run-hist-err",m.error)):m.summary&&te.append(P("small","run-hist-note",m.summary)),Oe.append(te)}he.append(Oe),me.append(he)}pe.append(me)}if(o.replaceChildren(pe),q){for(let f of o.querySelectorAll("button.run-hist-head"))if(f.dataset.runId===q){f.focus();break}}}var Wt={all:"全部",agy:"Antigravity",codex:"Codex",claude:"Claude",dsh:"DSH"},Yt={"cc-switch":"CC Switch 账本",jsonl:"原生本地日志","bridge-ledger":"本插件账本"},It=ht,en=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1}),tn=o=>(o*100).toFixed(1)+"%",nn=o=>o==null?"未定价":"$"+o.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});function an({web:o,api:r,$:n,node:t,button:q,message:I}){function pe(x,k,V=[]){let xe=t("div"),ve=t("table"),X=t("tr");xe.className="table-scroll",xe.append(ve),x.forEach((D,ge)=>{let we=t("th",D);V.includes(ge)&&(we.className="num"),X.append(we)}),ve.createTHead().append(X);let Ie=ve.createTBody();for(let D of k){let ge=Ie.insertRow();D.forEach((we,Ue)=>{let Ee=ge.insertCell();V.includes(Ue)&&(Ee.className="num"),we instanceof Element?Ee.append(we):(Ee.textContent=we??"—",typeof we=="string"&&we.length>36&&(Ee.title=we))})}return k.length||xe.append(Ze("没有符合条件的记录","换一个时间范围或筛选条件试试。")),xe}function f(x,k,V,xe){let ve=t("div");ve.className="pager";let X=q("← 上一页",()=>xe(x-1)),Ie=q("下一页 →",()=>xe(x+1));return X.className=Ie.className="ghost",X.disabled=x<=1,Ie.disabled=x>=V,ve.append(X,t("small",`第 ${x} / ${Math.max(1,V)} 页 · 共 ${ut(k)} 条`),Ie),ve}function fe(x){let k="http://www.w3.org/2000/svg",V=(qe,Ve={})=>{let F=document.createElementNS(k,qe);for(let[ze,ot]of Object.entries(Ve))F.setAttribute(ze,ot);return F},D=V("svg",{viewBox:"0 0 600 156",role:"img","aria-label":"各时段真实消耗 Tokens"}),ge=Math.max(1,...x.map(qe=>qe.realTokens)),we=600/x.length;for(let qe of[1,.5,0]){let Ve=128-112*qe;D.append(V("line",{x1:0,x2:600,y1:Ve,y2:Ve,class:qe===0?"base":"grid"}))}let Ue=V("text",{x:600,y:11,"text-anchor":"end"});Ue.textContent="峰值 "+en.format(ge),D.append(Ue);let Ee=Math.min(4,we*.25);return x.forEach((qe,Ve)=>{let F=Math.max(1,112*qe.realTokens/ge),ze=V("rect",{class:"bar-rect"+(qe.realTokens?"":" zero"),x:Ve*we+Ee/2,y:128-F,width:Math.max(1,we-Ee),height:F,rx:Math.min(3,we/4)}),ot=V("title");if(ot.textContent=`${It(qe.time)} · ${ut(qe.realTokens)} Tokens`,ze.append(ot),D.append(ze),Ve===0||Ve%Math.ceil(x.length/6)===0){let Ge=V("text",{x:Ve*we+Ee/2,y:150}),Pe=new Date(qe.time);Ge.textContent=x.length===24?Pe.getHours()+":00":Pe.getMonth()+1+"/"+Pe.getDate(),D.append(Ge)}}),D}let c="all",Se="all",$="requests",me=1,i=0,M=Object.entries(Wt).map(([x,k])=>{let V=q(k,()=>{c=x,me=1,he()});return V.dataset.app=x,V});n("apps").append(...M);async function he(){let x=++i;for(let k of M)k.setAttribute("aria-pressed",k.dataset.app===c);n("scopeAll").setAttribute("aria-pressed",Se==="all"),n("scopeBridge").setAttribute("aria-pressed",Se==="bridge"),n("logTab").setAttribute("aria-pressed",$==="requests"),n("modelsTab").setAttribute("aria-pressed",$==="models");try{let k=await r("usage_query",{app:c,scope:Se,range:n("usageRange").value,tzOffsetMinutes:new Date().getTimezoneOffset(),page:me,pageSize:20});if(x!==i)return;n("kpis").replaceChildren(...[["总成本",k.totalRequests&&k.unpricedCount===k.totalRequests?"未定价":"$"+k.totalCostUsd.toFixed(2),k.unpricedCount?`${k.unpricedCount} 条未定价`:null],["总请求数",ut(k.totalRequests)],["真实消耗 Tokens",en.format(k.realTokens)],["缓存命中率",tn(k.cacheHitRate)]].map(([D,ge,we])=>{let Ue=t("div");return Ue.append(t("small",D),t("strong",ge)),we&&Ue.append(t("small",we)),Ue}));let V=Se==="bridge"?"仅本插件 · ":"数据源：";n("sourcePill").textContent=V+([...new Set(Object.values(k.sources))].map(D=>Yt[D]||D).join(" + ")||"暂无记录");let xe=k.buckets?.some(D=>D.realTokens>0);n("chart").replaceChildren(xe?fe(k.buckets):Ze("这段时间还没有消耗","发起一次任务后，这里会按时段画出真实 Tokens 走势。"));let ve=$==="models",X=ve?k.modelCount:k.total,Ie=ve?pe(["模型","请求数","真实 Tokens","缓存命中率","成本"],k.byModel.map(D=>[D.model,ut(D.totalRequests),ut(D.realTokens),tn(D.cacheHitRate),D.unpricedCount===D.totalRequests?"未定价":nn(D.totalCostUsd)+(D.unpricedCount?"（部分未定价）":"")]),[1,2,3,4]):pe(["时间","应用","模型","成本","新增输入","输出","缓存读取","耗时"],k.rows.map(D=>[It(D.time),Wt[D.app]??D.app,D.model,nn(D.costUsd),ut(D.freshIn),ut(D.out),ut(D.cacheRead),et(D.durationMs)]),[3,4,5,6,7]);n("usageRows").replaceChildren(Ie,f(me,X,Math.ceil(X/(ve?k.modelPageSize:k.pageSize)),D=>{me=D,he()})),n("syncTime").textContent="最近同步 "+It(k.syncedAt)+(Object.keys(k.sources).length?" · "+Object.entries(k.sources).map(([D,ge])=>Wt[D]+"："+(Yt[ge]||ge)).join("；"):"")}catch(k){x===i&&(n("kpis").replaceChildren(),n("chart").replaceChildren(),n("usageRows").replaceChildren(Ze("查询失败",k.message)),I(k.message,!0))}}n("refreshUsage").onclick=he,n("usageRange").onchange=()=>{me=1,he()},n("scopeAll").onclick=()=>{Se="all",me=1,he()},n("scopeBridge").onclick=()=>{Se="bridge",me=1,he()};for(let[x,k]of[["logTab","requests"],["modelsTab","models"]])n(x).onclick=()=>{$=k,me=1,he()};let Oe=1,m=0,oe=0,U="live",te=0,re,J=[],R=null;function K(x){let k=t("small",x==="bridge"?"本插件":"外部");return k.className=x==="bridge"?"badge":"badge dim",k}async function Z(){let x=++m;n("historyRows").replaceChildren(Ze("正在读取历史…"));try{let k=await r("history_query",{agent:n("histAgent").value,includeExternal:n("external").checked,showExternalTitles:n("titles").checked&&n("external").checked,page:Oe,pageSize:15});if(x!==m)return;n("historyRows").replaceChildren(pe(["结束时间","来源","代理","模型","任务","状态","耗时","Tokens"],k.rows.map(V=>[It(V.endedAt),K(V.origin),V.agent,V.model,V.title,qt(V.status),et(V.durationMs),ut(V.tokens)]),[6,7]),f(Oe,k.total,Math.ceil(k.total/k.pageSize),V=>{Oe=V,Z()}))}catch(k){x===m&&n("historyRows").replaceChildren(Ze("读取失败",k.message))}}function ne(){Xt(n("runHistoryPane"),J,{selectedRunId:R,onSelect:x=>{R=x,ne()}})}async function Ne(){let x=++oe;J.length||n("runHistoryPane").replaceChildren(Ze("正在读取工作流历史…"));try{let k=await r("workflow_run_list",{limit:20});if(x!==oe)return;J=Array.isArray(k.runs)?k.runs:[],R&&!J.some(V=>V.runId===R)&&(R=null),ne()}catch(k){x===oe&&n("runHistoryPane").replaceChildren(Ze("读取失败",k.message))}}function E(x){U=x,n("jobs").hidden=x!=="live",n("historyPane").hidden=x!=="history",n("runHistoryPane")&&(n("runHistoryPane").hidden=x!=="runs"),n("liveTab").setAttribute("aria-pressed",String(x==="live")),n("historyTab").setAttribute("aria-pressed",String(x==="history")),n("runHistoryTab")&&n("runHistoryTab").setAttribute("aria-pressed",String(x==="runs")),x==="history"?(++oe,Z()):x==="runs"?(++m,Ne()):(++m,++oe,Te())}n("liveTab").onclick=()=>E("live"),n("historyTab").onclick=()=>E("history"),n("runHistoryTab")&&(n("runHistoryTab").onclick=()=>E("runs"));for(let x of["histAgent","external","titles"])n(x).onchange=()=>{Oe=1,n("titles").disabled=!n("external").checked,Z()};async function Te(){let x=++te;if(!(o||!re||re.activeJobs.length||U!=="live")){n("jobs").replaceChildren(Ze("暂无运行中的任务","外部 AI 在后台干活时，会实时出现在这里。"));try{let k=n("external").checked?re.recentHistory??[]:(await r("history_query",{includeExternal:!1,pageSize:3})).rows;if(x!==te)return;if(k.length){let xe=t("h3","最近完成");xe.className="sub-title";let ve=t("ul");ve.className="mini-list";for(let X of k){let Ie=t("li");Ie.append(t("time",It(X.endedAt)),t("b",X.agent),t("span",X.title)),ve.append(Ie)}n("jobs").append(xe,ve)}let V=q("查看全部历史 →",()=>E("history"));V.className="ghost",n("jobs").append(V)}catch(k){x===te&&I(k.message,!0)}}}return{usage:he,monitor(x){re=x,Te(),U==="history"&&Z(),U==="runs"&&Ne()}}}var sn={verified:{glyph:"✓",text:"实测",cls:"ok"},available:{glyph:"●",text:"可用",cls:"avail"},reference:{glyph:"○",text:"参考",cls:"ref"}},Lt=null,Rt=null,Mt=0;function yt(){return Mt>0}function tt(o=null){if(!Lt||o&&(!Rt||!o.contains(Rt)))return;let r=Lt;Lt=null,Rt=null,r(!1,!0)}function B(o,r,n){let t=document.createElement(o);return r&&(t.className=r),n!==void 0&&(t.textContent=n),t}function fn(o){let r=Array.isArray(o?.entries)&&o.entries.length?o.entries:(o?.models??[]).map(n=>({id:n,label:n,source:"builtin"}));return[{key:"all",label:"可用模型",latestLabel:r[0]?.id??"",hasVerified:r.some(n=>n.source==="observed"),alias:null,aliases:[],versions:r.map(n=>({id:n.id,label:n.label||n.id,shortLabel:n.label||n.id,source:n.source||"builtin",trust:n.source==="observed"?"verified":["live","config","custom"].includes(n.source)?"available":"reference",snapshot:null,preview:!1,legacy:!1}))}]}function on(o){return Array.isArray(o?.families)&&o.families.length?o.families:fn(o)}function ln(o,r){if(!r)return null;for(let n of o){let q=(Array.isArray(n.aliases)?n.aliases:n.alias?[n.alias]:[]).find(pe=>pe.id===r);if(q)return{fam:n,item:q,isAlias:!0};let I=(n.versions??[]).find(pe=>pe.id===r);if(I)return{fam:n,item:I,isAlias:!1}}return null}function $t(o,r=!1){let n=sn[o]??sn.reference,t=B("span",`mp-trust ${n.cls}`,r?`${n.glyph} ${n.text}`:n.glyph);return t.title=n.text,t}function jt({agent:o,agentInfo:r,value:n="",onChange:t,onSaveCustom:q=null,onSaveSettled:I=null,message:pe=null,allowBlank:f=!1,blankLabel:fe="跟随实现岗位（默认）",size:c="md"}){let Se=B("div",`mp-wrap${c==="xs"?" mp-xs":""}`),$=String(n??""),me=r??{label:o,models:[],entries:[],families:[]},i=0,M=B("button","mp-trigger");M.type="button",M.setAttribute("aria-haspopup","listbox"),M.setAttribute("aria-expanded","false");function he(){let m=on(me),oe=ln(m,$);if(M.replaceChildren(),f&&!$){M.append(B("span","mp-name",fe),B("span","mp-caret","▾")),M.title=fe,M.setAttribute("aria-label",fe);return}if(!oe){let K=$||"选择模型";M.append(B("span","mp-name",$?`⚠ ${K}`:K),B("span","mp-caret","▾")),M.title=$?`${$}（未在目录中）`:"选择模型",M.setAttribute("aria-label",M.title);return}let{fam:U,item:te,isAlias:re}=oe,J=re?"最新":te.label||te.id,R=U.label===J||U.key==="other"||U.key==="all";if(c==="xs"){let K=re?`${U.label}·最新`:te.shortLabel||(R?J:`${U.label} ${J}`);M.append(B("span","mp-ver",K),$t(te.trust,!1),B("span","mp-caret","▾"))}else R||M.append(B("span","mp-name",U.label)),M.append(B("span",R?"mp-name":"mp-ver",re?"· 最新":J),$t(te.trust,!1),B("span","mp-caret","▾"));M.title=`${me.label||o} · ${te.id}`,M.setAttribute("aria-label",`${me.label||o} ${U.label} ${J}`)}function Oe(){tt();let m=on(me),oe=ln(m,$),U=window.innerWidth>=560&&c!=="xs",te=oe?.fam?.key??m[0]?.key??null,re=U?"both":oe?"versions":"families",J="",R=new Set;oe&&!oe.isAlias&&oe.item.legacy&&R.add(oe.fam.key);let K=!1,Z=!1,ne=0,Ne=B("div",`mp-pop${U?" wide":""}`);Ne.setAttribute("role","dialog"),Ne.setAttribute("aria-label",`${me.label||o} 模型选择`);let E=B("div","mp-search-wrap"),Te=B("input","mp-search");Te.type="search",Te.placeholder="搜索型号…（如 opus 5.5 / sol）",E.append(Te);let x=B("div","mp-body"),k=B("div","mp-foot"),V=B("button","mp-custom-btn","✎ 自定义输入新型号…");V.type="button";let xe=B("div","mp-custom-row");xe.hidden=!0;let ve=B("input");ve.placeholder=q?"输入型号名称（永久保存）":"输入临时型号名称";let X=B("button","primary",q?"保存":"应用");X.type="button";let Ie=B("button","ghost","取消");Ie.type="button",xe.append(ve,X,Ie);let D=B("div","mp-legend");D.append(B("span","mp-trust ok","✓ 实测"),B("span","mp-trust avail","● 可用"),B("span","mp-trust ref","○ 参考")),k.append(V,xe,D),Ne.append(E,x,k),document.body.append(Ne),M.setAttribute("aria-expanded","true");function ge(){if(!M.isConnected){Ee(!1,!0);return}let p=M.getBoundingClientRect(),Y=window.innerWidth,W=window.innerHeight,ae=Math.min(U?440:320,Y-16),le=Math.min(390,W-16);Ne.style.width=`${ae}px`,Ne.style.maxHeight=`${le}px`;let be=Math.min(Ne.offsetHeight||le,le),A=W-p.bottom-8,w=p.top-8,ee=A>=Math.min(220,be)||A>=w?Math.min(p.bottom+4,W-be-8):Math.max(8,p.top-be-4),ke=Math.max(8,Math.min(p.left,Y-ae-8));Ne.style.top=`${Math.max(8,ee)}px`,Ne.style.left=`${ke}px`}function we(p,Y){Z||(i++,$=p,he(),Ee(!0),t?.(p),c!=="xs"&&Y==="reference"&&p&&pe?.("已选择参考型号（未在本机实测），建议运行前先点「连通测试」"))}function Ue(){Z||(i++,$="",he(),Ee(!0),t?.(""))}let Ee=(p=!0,Y=!1)=>{Z&&!Y||(Lt===Ee&&(Lt=null,Rt=null),document.removeEventListener("pointerdown",qe,!0),window.removeEventListener("resize",ge),window.removeEventListener("scroll",Ve,!0),Ne.remove(),M.setAttribute("aria-expanded","false"),p&&M.isConnected&&M.focus())};Lt=Ee,Rt=M;let qe=p=>{!Ne.contains(p.target)&&!M.contains(p.target)&&Ee(!1)},Ve=p=>{Ne.contains(p.target)||ge()},F=[];function ze({text:p,sub:Y="",trust:W=null,badgeText:ae="",selected:le=!1,onSelect:be,cls:A=""}){let w=B("button",`mp-item${le?" selected":""}${A?" "+A:""}`);w.type="button",w.setAttribute("role","option"),w.setAttribute("aria-selected",String(le));let ee=B("span","mp-item-main");return ee.append(B("span","mp-item-text",p)),ae&&ee.append(B("span","mp-mini-badge",ae)),Y&&ee.append(B("small","mp-item-sub",Y)),w.append(ee),W&&w.append($t(W,!0)),w.onclick=be,w.onfocus=()=>{let ke=F.indexOf(w);ke>=0&&ke!==ne&&(ne=ke,Pe(!1))},F.push(w),w}function ot(p,Y){if(!U){let A=B("button","mp-back",`‹ ${me.label||o} / ${p.label}`);A.type="button",A.onclick=()=>{re="families",ne=0,Ge()},Y.append(A)}f&&Y.append(ze({text:fe,selected:!$,onSelect:Ue}));let W=Array.isArray(p.aliases)?p.aliases:p.alias?[p.alias]:[];for(let A of W){let w=A.target?`→ ${A.target}`:"由 CLI 解析为当前默认版本";Y.append(ze({text:A.label||`跟随最新 · ${A.id}`,sub:w,trust:A.trust,selected:$===A.id,onSelect:()=>we(A.id,A.trust)}))}let ae=p.versions??[],le=ae.filter(A=>!A.legacy||A.id===$),be=ae.filter(A=>A.legacy&&A.id!==$);for(let A of le){let w=[A.preview?"预览":"",A.snapshot?A.snapshot:""].filter(Boolean).join(" · ");Y.append(ze({text:A.label||A.id,sub:A.id!==A.label?A.id:"",badgeText:w,trust:A.trust,selected:$===A.id,onSelect:()=>we(A.id,A.trust)}))}if(be.length){let A=R.has(p.key),w=B("button","mp-legacy-toggle",`${A?"▾":"▸"} 历史版本 (${be.length})`);if(w.type="button",w.onclick=()=>{A?R.delete(p.key):R.add(p.key),Ge()},Y.append(w),A)for(let ee of be){let ke=[ee.preview?"预览":"",ee.snapshot?ee.snapshot:""].filter(Boolean).join(" · ");Y.append(ze({text:ee.label||ee.id,sub:ee.id!==ee.label?ee.id:"",badgeText:ke,trust:ee.trust,selected:$===ee.id,cls:"legacy",onSelect:()=>we(ee.id,ee.trust)}))}}}function Ge(){let p=Ne.contains(document.activeElement);x.replaceChildren(),F=[];let Y=J.trim().toLowerCase();if(Y){let W=B("div","mp-list");W.setAttribute("role","listbox");let ae=Y.split(/\s+/).filter(Boolean),le=0;for(let be of m){let A=Array.isArray(be.aliases)?be.aliases:be.alias?[be.alias]:[];for(let w of A){let ee=`${be.label} ${w.id} ${w.label} ${w.target??""}`.toLowerCase();ae.every(ke=>ee.includes(ke))&&(le++,W.append(ze({text:`${be.label} · 最新 (${w.id})`,sub:w.target?`→ ${w.target}`:"",trust:w.trust,selected:$===w.id,onSelect:()=>we(w.id,w.trust)})))}for(let w of be.versions??[]){let ee=`${be.label} ${w.label} ${w.shortLabel} ${w.id} ${w.snapshot??""}`.toLowerCase();ae.every(ke=>ee.includes(ke))&&(le++,W.append(ze({text:w.shortLabel||`${be.label} ${w.label}`,sub:w.id,badgeText:w.legacy?"历史":w.preview?"预览":"",trust:w.trust,selected:$===w.id,onSelect:()=>we(w.id,w.trust)})))}}le||W.append(B("div","mp-empty","未找到匹配型号，可在下方自定义输入")),x.append(W)}else if(U){let W=B("div","mp-fam-col");W.setAttribute("role","listbox");let ae=B("div","mp-ver-col");ae.setAttribute("role","listbox");let le=new Map,be=w=>{if(te===w)return;te=w,ne=0;for(let[ke,it]of le)it.classList.toggle("active",ke===te);ae.replaceChildren(),F=[];let ee=m.find(ke=>ke.key===te)??m[0];ee&&ot(ee,ae),Pe()};for(let w of m){let ee=w.key===te,ke=B("button",`mp-fam-item${ee?" active":""}`);ke.type="button",ke.append(B("span","mp-fam-name",w.label));let it=B("span","mp-fam-meta");it.append(B("small","",w.latestLabel||"")),w.hasVerified&&it.append($t("verified",!1)),ke.append(it),ke.onmouseenter=()=>be(w.key),ke.onclick=()=>be(w.key),le.set(w.key,ke),W.append(ke)}let A=m.find(w=>w.key===te)??m[0];A&&ot(A,ae),x.append(W,ae)}else if(re==="families"){let W=B("div","mp-list");W.setAttribute("role","listbox"),f&&W.append(ze({text:fe,selected:!$,onSelect:Ue}));for(let ae of m){let le=B("button",`mp-item mp-fam-row${ae.key===te?" selected":""}`);le.type="button",le.setAttribute("role","option");let be=B("span","mp-item-main");be.append(B("span","mp-item-text",ae.label));let A=B("span","mp-fam-meta");A.append(B("small","",ae.latestLabel||"")),ae.hasVerified&&A.append($t("verified",!1)),A.append(B("span","mp-arrow","›")),le.append(be,A),le.onclick=()=>{te=ae.key,re="versions",ne=0,Ge()},le.onfocus=()=>{let w=F.indexOf(le);w>=0&&w!==ne&&(ne=w,Pe(!1))},F.push(le),W.append(le)}x.append(W)}else{let W=B("div","mp-list");W.setAttribute("role","listbox");let ae=m.find(le=>le.key===te)??m[0];ae&&ot(ae,W),x.append(W)}ne>=F.length&&(ne=Math.max(0,F.length-1)),Pe(!1),p&&!Ne.contains(document.activeElement)&&Te.focus(),ge()}function Pe(p=!1){F.forEach((W,ae)=>W.classList.toggle("focused",ae===ne));let Y=F[ne];Y?.scrollIntoView?.({block:"nearest"}),p&&Y&&document.activeElement!==Te&&Y.focus()}let nt=async()=>{if(Z)return;let p=ve.value.trim();if(!p){pe?.("请输入有效模型名",!0);return}if(!q){we(p,"available");return}let Y=i;Z=!0,Mt++,X.disabled=!0,Ie.disabled=!0;try{let W=await q(p);W&&(me=W),Z=!1,Mt=Math.max(0,Mt-1),Ne.isConnected&&i===Y&&we(p,"available"),I?.()}catch(W){Z=!1,Mt=Math.max(0,Mt-1),Ne.isConnected&&(X.disabled=!1,Ie.disabled=!1),pe?.(W.message,!0),I?.()}};V.onclick=()=>{K=!K,xe.hidden=!K,K&&(ve.value="",ve.focus(),ge())},X.onclick=nt,Ie.onclick=()=>{Z||(K=!1,xe.hidden=!0,Te.focus(),ge())},ve.addEventListener("keydown",p=>{p.key==="Enter"&&!p.isComposing&&p.keyCode!==229?(p.preventDefault(),nt()):p.key==="Escape"&&(p.preventDefault(),p.stopPropagation(),Ie.click())}),Te.oninput=()=>{J=Te.value,ne=0,Ge()},Ne.addEventListener("keydown",p=>{if(p.target!==ve){if(p.key==="Escape"){p.preventDefault(),Ee(!0);return}if(p.key==="ArrowDown"&&F.length){p.preventDefault(),ne=(ne+1)%F.length,Pe(!0);return}if(p.key==="ArrowUp"&&F.length){p.preventDefault(),ne=(ne-1+F.length)%F.length,Pe(!0);return}if(p.key==="Home"&&F.length){p.preventDefault(),ne=0,Pe(!0);return}if(p.key==="End"&&F.length){p.preventDefault(),ne=F.length-1,Pe(!0);return}if(p.key==="Enter"&&p.target===Te&&!p.isComposing&&p.keyCode!==229&&F[ne]){p.preventDefault(),F[ne].click();return}if(U&&!J&&m.length>1&&(p.key==="ArrowLeft"||p.key==="ArrowRight")&&(p.target!==Te||!Te.value)){p.preventDefault();let W=(Math.max(0,m.findIndex(ae=>ae.key===te))+(p.key==="ArrowRight"?1:-1)+m.length)%m.length;te=m[W].key,ne=0,Ge();return}if(!U&&!J&&re==="versions"&&(p.key==="ArrowLeft"||p.key==="Backspace"&&p.target===Te&&!Te.value)){p.preventDefault(),re="families",ne=0,Ge();return}!U&&!J&&re==="families"&&p.key==="ArrowRight"&&F[ne]&&(p.preventDefault(),F[ne].click())}}),Ge(),document.addEventListener("pointerdown",qe,!0),window.addEventListener("resize",ge),window.addEventListener("scroll",Ve,!0),Te.focus()}return M.onclick=()=>{M.getAttribute("aria-expanded")==="true"?tt():Oe()},he(),Se.append(M),{el:Se,getValue:()=>$,setValue(m,oe){i++,oe&&(me=oe),$=String(m??""),he()}}}function rn(o,{api:r,$:n,node:t,label:q,button:I,latest:pe,message:f,getRepoPath:fe,runProbe:c,onCatalog:Se,onSendCmd:$,onCancelJob:me}){let i=structuredClone(o.workflow),M=l=>o.capabilities?.includes(l),he=o.pipeline.trustLevel,Oe=o.pipeline.maxReviewRounds,m,oe=o.gitHookStatus??{status:"not_installed"},U=o.agentAvailability??null,te=!1,re=!1,J=null,R=!1,K=null,Z=o.modelCatalog,ne=o.workflowPresets,Ne=["架构","选型","跨模块","重构","迁移","权限","architecture","migration","refactor"],E=o.collabLexicon??{version:1,pinned:["不可逆","安全边界"],builtins:Ne,muted:[],learned:[]},Te=!1,x=0,k=0,V=Promise.resolve(),xe=null,ve={muted:"",learned:""},X=new Set,Ie=[{level:0,name:"从不",desc:"不主动建议协同",mult:null},{level:1,name:"低",desc:"仅高危/不可逆/拍板/连续返工",mult:2},{level:2,name:"中",desc:"架构/选型/重构类讨论时提醒（默认）",mult:1},{level:3,name:"高",desc:"扩展到中长设计讨论与明确返工",mult:.5},{level:4,name:"特高",desc:"简短的设计/接口/实现讨论也提醒",mult:.25},{level:5,name:"总是",desc:"非白名单请求每轮提醒（无冷却）",mult:0}],D=[{id:"auto",label:"跟随主控默认（auto）",effective:"跟随主控",mapped:!1},{id:"inherit",label:"继承主控模型（inherit）",effective:"inherit",mapped:!1},{id:"pro",label:"高能力档（pro）",effective:"pro",mapped:!1},{id:"flash",label:"均衡快速档（flash）",effective:"flash",mapped:!1},{id:"flash_lite",label:"极速轻量档（flash_lite）",effective:"flash_lite",mapped:!1}],ge=o.hostInfo??{kind:"generic",label:"当前宿主",rawName:null,tiers:D},we=l=>{let s=ge?.label||"当前宿主";return{master:`${s}（当前宿主 · 推荐）`,advisor1:`${s}（主控兼任 · 子代理档位）`,advisor2:`${s}（主控兼任 · 子代理档位）`,builder:`${s}（主控自己写 · 子代理档位）`,review:`${s}（主控自检 · 子代理档位）`}[l]??`${s}（当前宿主）`},Ue={claude:"Claude",codex:"Codex",dsh:"DSH"},Ee=()=>JSON.stringify({workflow:i,trustLevel:he,maxReviewRounds:Oe}),qe=Ee(),Ve=()=>Ee()!==qe;function F(){let l=n("dirtyBadge");l&&(l.hidden=!Ve())}let ze=[["off","关闭"],["parallel","协同顾问（并行出方案）"],["audit","监督顾问（方案监督审查）"]],ot={daily:"日常开发",dual:"标准开发",triple_parallel:"双协同顾问（三方案并行）",supervised_full:"完整研发 · 监督顾问"},Ge={daily:"主控单出方案，直接派活 · 最快最省",dual:"主控与协同顾问各自盲写，对比合成后再拍板",triple_parallel:"三路独立方案并行 · 适合重大架构探索",supervised_full:"合成方案后，监督顾问在拍板前查漏补缺"},Pe={intake:"需求接入",propose:"独立提案",synthesize:"对比合成",supervise:"监督与修订",human_gate:"拍板",design_review:"设计互审",build_dispatch:"派活与独立核验",delivery:"交付横轨"},nt=()=>({workflow:i,trustLevel:he,maxReviewRounds:Oe}),p=pe(async l=>{let s=await r("workflow_dry_run",{...nt(),goal:n("goal").value});if(!l())return;n("warnings").replaceChildren(...s.warnings.map(O=>t("p",O)));let g=s.phases.flatMap(O=>O.operations),h=g.filter(O=>O.pause);n("pauseHint").textContent=`当前 ${s.trustLevel}：`+(h.length?`将在${h.map(O=>"「"+O.title+"」").join("、")}${h.length} 处停下问你`:"无暂停节点");let u=(O,$e)=>{let Ae=t("div");return Ae.append(t("small",O),t("strong",$e)),Ae},N=t("div");N.className="metrics",N.append(u("外部模型调用",`${g.filter(O=>O.callsModel).length} 次`),u("需要你拍板 / 确认",`${h.length} 次`),u("本次彩排花费","¥0"));let y=O=>s.phases.findIndex($e=>$e.id===O),H=s.phases[y("propose")].advisors,S=y("supervise"),T=y("human_gate"),_e=s.phases[y("delivery")].steps.filter(O=>["merge","release"].includes(O.id)),de=t("ul");de.className="checks";for(let[O,$e]of[[H.every(Ae=>Ae.deBiased&&Ae.prompt),H.length?"协同顾问盲写隔离，只接收独立提案提示词":"当前未启用独立提案顾问"],[S<0||T>S,S<0?"当前未启用监督顾问":T>S?"监督顾问排在拍板之前":"监督之后没有拍板节点"],[_e.every(Ae=>Ae.askFirst),_e.length?_e.every(Ae=>Ae.askFirst)?"合并与发布前会先问你":"合并或发布将自动放行":"未启用合并或发布"]]){let Ae=t("li",$e);O||(Ae.className="warn"),de.append(Ae)}let ce=t("details");ce.append(t("summary","查看发给模型的完整提示词与原始数据"));for(let O of[...H,...S>=0?[s.phases[S]]:[]])ce.append(t("h4",O.model),t("pre",O.prompt));ce.append(t("h4","原始数据"),t("pre",JSON.stringify(s,null,2)));let ie=t("div");ie.className="phases",s.phases.forEach((O,$e)=>{let Ae=t("article");Ae.className="phase";let Xe=t("span",String($e+1));Xe.className="phase-ix",Ae.append(Xe,t("h3",Pe[O.id]??O.id));for(let j of O.operations){let ye=t("div");if(ye.className="op",ye.append(t("b",j.role)),j.model){let G=t("code",j.model);G.className="op-model",ye.append(G)}ye.append(t("span",j.summary));for(let[G,C,Le]of[[j.callsModel,"调用模型","model"],[j.pause,"停下问你","pause"],[j.blind,"盲写隔离","blind"]])if(G){let ue=t("span",C);ue.className="tag "+Le,ye.append(ue)}Ae.append(ye)}ie.append(Ae)}),n("dry").replaceChildren(N,de,ie,ce)},l=>{n("dry").replaceChildren(Ze("彩排暂时无法完成",l)),n("pauseHint").textContent="彩排尚无有效结果"});function Y(l,s,g){let h=t("select");for(let[u,N]of l)h.add(new Option(N,u));return h.value=String(s),h.onchange=()=>g(h.value),h}function W(l,s,g){let h=t("input");h.type="checkbox",h.checked=s,h.onchange=()=>g(h.checked);let u=t("label");return u.className="toggle",u.append(h,document.createTextNode(l)),u}function ae(l){i.extraAdvisorMode=l,i.stepsEnabled.auditPlan=l==="audit",l!=="off"&&(i.stepsEnabled.multiPropose=!0),Me()}function le(){n("presets").replaceChildren(...Object.entries(ot).map(([b,L])=>{let Ce=I("",()=>{Object.assign(i,structuredClone(ne[b]),{activePreset:b}),m=null,Me()});return Ce.append(t("strong",L),t("small",Ge[b]??"")),Ce.setAttribute("aria-pressed",String(i.activePreset===b)),Ce}));let l=[q("扩展顾问列",Y(ze,i.extraAdvisorMode,ae))];if(i.extraAdvisorMode==="audit"){let b=i.auditRounds,L=[["ask","默认 1 轮（分歧多时向我申请，最高 3 轮）"],["2","允许自动最多 2 轮"],["3","允许自动最多 3 轮"]],Ce=b.askBeforeExtraRound&&b.defaultRounds===1&&b.maxRounds===3?"ask":!b.askBeforeExtraRound&&b.defaultRounds===1&&b.maxRounds>=2?String(b.maxRounds):"custom";Ce==="custom"&&L.push([Ce,`当前策略：默认 ${b.defaultRounds} 轮，上限 ${b.maxRounds} 轮`]),l.push(q("监督轮次",Y(L,Ce,Ye=>{Ye!=="custom"&&(i.auditRounds={defaultRounds:1,maxRounds:Ye==="ask"?3:Number(Ye),askBeforeExtraRound:Ye==="ask"},Me())})))}l.push(q("自主权",Y([["L1","L1（每步问你）"],["L2","L2（拍板与合并问你，默认）"],["L3","L3（非高危自动推进）"]],he,b=>{he=b,Me()})),q("代码审查上限",Y([1,2,3,4,5].map(b=>[b,`${b} 轮`]),Oe,b=>{Oe=Number(b),F(),p()})));let s=i.collabAdvice??={enabled:!0,level:2,defaultAdvisor:"advisor1",cooldownMinutes:15,cooldownTurns:5};Number.isInteger(s.level)||(s.level=s.enabled===!1?0:2);let g=b=>{let L=i.lanes[b];return`${b==="advisor1"?"协同顾问 1":"协同顾问 2"}（${Z[L.agent]?.label?.split(" ")[0]??L.agent} · ${L.model}）`},h=Y([["advisor1",g("advisor1")],["advisor2",g("advisor2")]],s.defaultAdvisor,b=>{s.defaultAdvisor=b,F(),p()});h.disabled=s.level===0;let u=()=>{let b=Ie[s.level]??Ie[2];if(b.level===0)return"当前已关闭主动建议";if(b.level===5)return"总是档无轮次与时间冷却（单任务 w0 仍生效）";let L=Math.max(1,Math.ceil((s.cooldownMinutes??15)*b.mult)),Ce=Math.max(1,Math.ceil((s.cooldownTurns??5)*b.mult));return`当前档实际冷却：${L} 分钟 / ${Ce} 轮`},N=t("div");N.className="collab-slider-card";let y=t("div");y.className="collab-slider-head";let H=Ie[s.level]??Ie[2],S=t("strong",`${H.name} · ${H.desc}`);y.append(t("span","主动建议协同"),S);let T=t("input");T.type="range",T.min="0",T.max="5",T.step="1",T.value=String(s.level),T.className="collab-range",T.setAttribute("aria-label","主动建议协同档位");let _e=t("div");_e.className="collab-ticks";let de=Ie.map(b=>{let L=t("span",b.name);return b.level===s.level&&(L.className="active"),_e.append(L),L});N.append(y,T,_e);let ce=Array.isArray(E?.pinned)&&E.pinned.length?E.pinned:["不可逆","安全边界"],ie=()=>{let b=new Set(ce.map(z=>z.toLowerCase())),L=Array.isArray(E?.builtins)?E.builtins:Ne,Ce=new Set(L.map(z=>z.toLowerCase())),Ye=Array.isArray(E?.muted)?E.muted:[],St=Ye.filter(z=>z?.enabled!==!1),xt=Ye.filter(z=>z?.enabled===!1),ft=new Set(St.map(z=>z.word.toLowerCase())),mt=(Array.isArray(E?.learned)?E.learned:[]).filter(z=>z?.word&&!Ce.has(z.word.toLowerCase())&&!b.has(z.word.toLowerCase())),Ct=new Set(mt.map(z=>z.word.toLowerCase())),Je=L.filter(z=>!ft.has(z.toLowerCase())),dt=mt.filter(z=>z.enabled!==!1&&!ft.has(z.word.toLowerCase())),_=mt.filter(z=>z.enabled===!1&&!ft.has(z.word.toLowerCase()));return{builtinSet:Ce,learnedSet:Ct,activeBuiltins:Je,activeLearned:dt,disabledLearned:_,activeMuted:St,disabledMuted:xt}},O=t("details");O.className="lex-details",O.open=Te,O.ontoggle=()=>{Te=O.open};let $e=()=>{if(!M("collab_lexicon_get"))return`冷却设置 · ${s.cooldownMinutes??15} 分·${s.cooldownTurns??5} 轮`;let b=ie();return`冷却与词库 · ${s.cooldownMinutes??15} 分·${s.cooldownTurns??5} 轮 · 生效 ${b.activeBuiltins.length+b.activeLearned.length} · 静音 ${b.activeMuted.length}`},Ae=t("summary",$e()),Xe=t("div");Xe.className="lex-body";let j=t("div");j.className="lex-cool-row";let ye=t("span",u());ye.className="lex-cool-note";let G=t("input");G.type="number",G.min="1",G.max="120",G.step="1",G.value=String(s.cooldownMinutes??15);let C=t("input");C.type="number",C.min="1",C.max="20",C.step="1",C.value=String(s.cooldownTurns??5),G.oninput=()=>{let b=G.value.trim(),L=Number(b),Ce=b!==""&&Number.isInteger(L)&&L>=1&&L<=120;G.setCustomValidity(Ce?"":"冷却分钟须为 1–120 的整数"),Ce&&(s.cooldownMinutes=L,ye.textContent=u(),Ae.textContent=$e(),F(),p())},G.onblur=()=>{let b=G.value.trim(),L=Number(b);(b===""||!Number.isInteger(L)||L<1||L>120)&&(G.value=String(s.cooldownMinutes??15),G.setCustomValidity(""),f("冷却分钟须为 1–120 的整数，已恢复上次有效值",!0))},C.oninput=()=>{let b=C.value.trim(),L=Number(b),Ce=b!==""&&Number.isInteger(L)&&L>=1&&L<=20;C.setCustomValidity(Ce?"":"冷却轮次须为 1–20 的整数"),Ce&&(s.cooldownTurns=L,ye.textContent=u(),Ae.textContent=$e(),F(),p())},C.onblur=()=>{let b=C.value.trim(),L=Number(b);(b===""||!Number.isInteger(L)||L<1||L>20)&&(C.value=String(s.cooldownTurns??5),C.setCustomValidity(""),f("冷却轮次须为 1–20 的整数，已恢复上次有效值",!0))},j.append(q("冷却分钟（1–120）",G),q("冷却轮次（1–20）",C),ye);let Le=t("div");Le.className="lex-pinned",Le.append(t("span",`🔒 ${ce.join(" · 🔒 ")} 始终保护，不会自动静音`));let ue=(b,L)=>{k++,x++;let Ce=V.then(async()=>{E=await b(),x++,L?.(),xe?.()});return V=Ce.catch(()=>{}),Ce.finally(()=>{k--,x++})},Be={},He=(b,L)=>{let Ce=t("span",b);return Ce.className="lex-badge"+(L?" "+L:""),Ce},Re=b=>{let L=Be[b];if(!L)return;let{builtinSet:Ce,learnedSet:Ye,activeBuiltins:St,activeLearned:xt,disabledLearned:ft,activeMuted:mt,disabledMuted:Ct}=ie(),Je=[];if(b==="active"){let dt=[...St.map(_=>({word:_,kind:"builtin",disabled:!1})),...xt.map(_=>({word:_.word,kind:_.source==="manual"?"manual":"auto",disabled:!1})),...ft.map(_=>({word:_.word,kind:_.source==="manual"?"manual":"auto",disabled:!0}))];dt.length||Je.push(t("small","暂无生效触发词"));for(let _ of dt){let z=t("span");z.className="lex-tag"+(_.disabled?" muted-tag":"");let Fe=_.word.toLowerCase(),_t=X.has(Fe),Nt=_.disabled?He("已停用"):_.kind==="builtin"?He("内置"):_.kind==="auto"?He("自动","auto"):He("✎");if(_.disabled){let lt=I("",async()=>{if(!X.has(Fe)){X.add(Fe),lt.disabled=!0,rt.disabled=!0;try{await ue(()=>r("collab_lexicon_update",{list:"learned",op:"toggle",word:_.word}),()=>f(`已重新启用触发词：${_.word}`))}catch(st){f(st.message,!0)}finally{X.delete(Fe),xe?.()}}});lt.type="button",lt.disabled=_t,lt.className="lex-restore",lt.title="点击重新启用",lt.append(t("span",_.word),Nt);let rt=I("×",async()=>{if(!X.has(Fe)){X.add(Fe),lt.disabled=!0,rt.disabled=!0;try{await ue(()=>r("collab_lexicon_update",{list:"learned",op:"remove",word:_.word}),()=>f(`已删除触发词：${_.word}`))}catch(st){f(st.message,!0)}finally{X.delete(Fe),xe?.()}}});rt.type="button",rt.disabled=_t,rt.className="lex-del",rt.title="删除该触发词",z.append(lt,rt),Je.push(z);continue}let gt=I("×",async()=>{if(X.has(Fe))return;X.add(Fe),gt.disabled=!0;let lt=_.kind==="builtin"?{list:"muted",op:"add",word:_.word}:{list:"learned",op:"remove",word:_.word},rt=_.kind==="builtin"?`已静音内置词：${_.word}`:`已删除触发词：${_.word}`;try{await ue(()=>r("collab_lexicon_update",lt),()=>f(rt))}catch(st){f(st.message,!0)}finally{X.delete(Fe),xe?.()}});gt.type="button",gt.disabled=_t,gt.className="lex-del",gt.title=_.kind==="builtin"?"移入已静音词（不再触发建议）":"删除该触发词",z.append(t("span",_.word),Nt,gt),Je.push(z)}}else{let dt=[...mt.map(_=>({..._,legacyOff:!1})),...Ct.map(_=>({..._,legacyOff:!0}))];dt.length||Je.push(t("small","暂无已静音词"));for(let _ of dt){let z=t("span");z.className="lex-tag muted-tag";let Fe=_.word.toLowerCase(),_t=X.has(Fe),Nt=!_.legacyOff&&(Ce.has(Fe)||Ye.has(Fe)),gt=_.legacyOff?He("已停用"):Ce.has(Fe)?He("内置"):_.source==="manual"?He("✎"):He("自动","auto"),lt=_.legacyOff?"删除":Nt?"恢复":"解除",rt=_.legacyOff?`已删除旧记录：${_.word}`:Nt?`已恢复触发词：${_.word}`:`已解除静音：${_.word}`,st=I("",async()=>{if(!X.has(Fe)){X.add(Fe),st.disabled=!0;try{await ue(()=>r("collab_lexicon_update",{list:"muted",op:"remove",word:_.word}),()=>f(rt))}catch(dn){f(dn.message,!0)}finally{X.delete(Fe),xe?.()}}});st.type="button",st.disabled=_t,st.className="lex-restore",st.title=_.legacyOff?"点击移除旧静音记录":Nt?"点击恢复触发":"点击解除静音",st.append(t("span",_.word),gt,t("small",lt)),z.append(st),Je.push(z)}}L.replaceChildren(...Je)};xe=()=>{Ae.textContent=$e(),Re("active"),Re("muted")};let Ht=(b,L,Ce,Ye,St)=>{let xt=t("div");xt.className="lex-sec";let ft=t("div");ft.className="lex-sec-head",ft.append(t("strong",Ce),t("small",Ye));let mt=t("div");mt.className="lex-tags",Be[b]=mt,Re(b);let Ct=t("div");Ct.className="lex-add";let Je=t("input");Je.placeholder=St,Je.value=ve[L]??"",Je.oninput=()=>{ve[L]=Je.value};let dt=async()=>{let z=Je.value.trim();if(!z){f("请输入有效词条",!0);return}_.disabled=!0;try{await ue(()=>r("collab_lexicon_update",{list:L,op:"add",word:z}),()=>{(ve[L]??"").trim()===z&&(ve[L]="",Je.isConnected&&(Je.value="")),f(L==="learned"?`已启用触发词：${z}`:`已静音词条：${z}`)})}catch(Fe){f(Fe.message,!0)}finally{_.disabled=!1}},_=I("添加",dt);return _.type="button",Je.addEventListener("keydown",z=>{z.key==="Enter"&&!z.isComposing&&z.keyCode!==229&&(z.preventDefault(),dt())}),Ct.append(Je,_),xt.append(ft,mt,Ct),xt},Tt=t("div");Tt.className="lex-foot";let at=I("重置自动词库",async()=>{at.disabled=!0;try{await ue(()=>r("collab_lexicon_reset",{includeManual:!1}),()=>f("已重置自动学习与静音词条（保留手动词条）"))}catch(b){f(b.message,!0)}finally{at.disabled=!1}});at.type="button",at.className="ghost";let Qe=I("全部清空（含手动）",async()=>{Qe.disabled=!0;try{await ue(()=>r("collab_lexicon_reset",{includeManual:!0}),()=>f("已清空全部自定义与自动词库"))}catch(b){f(b.message,!0)}finally{Qe.disabled=!1}});Qe.type="button",Qe.className="ghost",Tt.append(at,Qe),Xe.append(j),M("collab_lexicon_get")&&Xe.append(Le,Ht("active","learned","当前生效触发词","内置词点 × 移入静音，自动/手动词点 × 删除；跨对话采纳 3 次自动晋升","手动添加触发词…"),Ht("muted","muted","已静音词","跨对话连续 3 次 w0（且满 24h）自动静音；点击可恢复触发、解除静音或删除旧记录","手动添加静音词…"),Tt),O.append(Ae,Xe),T.oninput=()=>{let b=Number(T.value);if(!Number.isInteger(b)||b<0||b>5)return;s.level=b,s.enabled=b>0;let L=Ie[b];S.textContent=`${L.name} · ${L.desc}`,de.forEach((Ce,Ye)=>Ce.classList.toggle("active",Ye===b)),h.disabled=b===0,ye.textContent=u(),F(),p()},l.push(N,q("主动协同顾问",h),O),n("policy").replaceChildren(...l)}function be(){let l=n("connBar");if(!l)return;let s=t("div");s.className="conn-left";let g=t("span","代理连通");g.className="conn-title",s.append(g);let h=U?.agents??{},u=(ce,ie)=>{let O=ie?.status??"untested",$e=t("span");$e.className="conn-chip "+O;let Ae=t("span",ie?.glyph??"○");Ae.className="glyph";let Xe=O==="ok"&&Number.isFinite(ie?.latencyMs)?et(ie.latencyMs):O==="fail"?ie?.label||"未连接":ie?.label||"未测试";return $e.append(Ae,document.createTextNode(ce),t("small",Xe)),ie?.reason?$e.title=ie.reason:ie?.observedModel&&($e.title="实测型号："+ie.observedModel),$e};s.append(u(ge?.label||"当前宿主",h.host??{status:"ok",glyph:"●",label:"本地",latencyMs:null}));for(let ce of["claude","codex","dsh"])s.append(u(Ue[ce],h[ce]));let N=["claude","codex","dsh"].filter(ce=>!(h[ce]?.status==="fail"&&h[ce]?.label==="未安装")),y=t("div");if(y.className="conn-actions",U?.checkedAt){let ce=t("span","上次测试 "+ht(U.checkedAt));ce.className="conn-meta",y.append(ce)}let H=I(te?"正在测试连通…":`⚡ 连通测试 · 预计调用 ${N.length} 次`,async()=>{te||!c||await c()});H.disabled=te,!te&&!U?.testedExternalCount&&(H.className="primary"),y.append(H),l.replaceChildren(s,y);let S=n("degradeBanner");if(!S)return;let T=!!U?.allExternalUnavailable,de=[i.lanes.master,i.lanes.advisor1,i.lanes.builder,...i.extraAdvisorMode!=="off"?[i.lanes.advisor2]:[],...i.deliveryEnabled.review?[i.delivery.review]:[]].some(ce=>ce.agent!=="host"&&h[ce.agent]?.status==="fail");if(T||de){S.hidden=!1;let ce=T?"⚠ 全部外部代理未连接，已自动降级为单主控模式（主控兼任顾问、代码实现与自检，不阻断运行）；排查后点击「连通测试」即可恢复。":"⚠ 部分已选代理未连接，执行时对应岗位将自动回退到主控宿主；你也可以在下方直接切换为已连通代理。";S.replaceChildren(t("span",ce))}else S.hidden=!0,S.replaceChildren()}function A(l){let s=Z[l];return Array.isArray(s?.entries)&&s.entries.length?s.entries:(s?.models??["auto"]).map(g=>({id:g,label:g,group:l==="host"?"默认":"内置参考"}))}function w(l){let s=A(l);return s.find(g=>g.source==="builtin")?.id??s[0]?.id??Z[l]?.models?.[0]??"auto"}function ee({agent:l,value:s,onChange:g,allowBlank:h=!1,blankLabel:u="跟随实现岗位（默认）"}){return jt({agent:l,agentInfo:Z[l],value:s,allowBlank:h,blankLabel:u,message:f,onChange:g,onSaveCustom:l==="host"?null:async y=>{let H=await r("save_custom_model",{agent:l,model:y});return H.modelCatalog&&(Z=H.modelCatalog,Se?.(Z)),f(`已保存自定义型号：${y}`),Z[l]},onSaveSettled:Ft}).el}function ke({value:l,onChange:s,allowBlank:g=!1,blankLabel:h="跟随实现岗位（默认）",readOnlyMaster:u=!1}){let N=t("div");N.className="model-pick";let y=t("select");if(u){y.add(new Option("跟随聊天窗口（auto）","auto")),y.value="auto",y.disabled=!0;let de=t("small",`由 ${ge?.label||"当前宿主"} 聊天框决定，MCP 无法强改`);return de.className="rail-note",N.append(y,de),N}g&&y.add(new Option(h,""));let H=Array.isArray(ge?.tiers)&&ge.tiers.length?ge.tiers:D,S=new Set(H.map(de=>de.id));l&&!S.has(l)&&y.add(new Option(`${l}（当前配置）`,l));for(let de of H)y.add(new Option(de.label,de.id));y.value=String(l??(g?"":"auto"));let T=t("small");T.className="lane-tip";let _e=()=>{let de=H.find(ce=>ce.id===y.value);de?.mapped?(T.hidden=!1,T.textContent=`自动映射为 ${ge?.label||"当前宿主"}：${de.effective}`):(T.hidden=!0,T.textContent="")};return _e(),y.onchange=()=>{_e(),s(y.value)},N.append(y,T),N}function it(l,s,g){let h=U?.agents??{},u=t("select");for(let[y,H]of Object.entries(Z)){let S=h[y],T=S?.glyph??"○",_e=S?.status==="fail"?" · "+(S.label||"未连接"):S?.status==="ok"&&y!=="host"?" · 已连通":"",de=y==="host"?we(s):H.label,ce=new Option(`${T} ${de}${_e}`,y);S?.status==="fail"&&y!==g.agent&&(ce.disabled=!0),u.add(ce)}u.value=String(g.agent),u.onchange=()=>{let y=g.agent;if(g.agent=u.value,g.model=u.value==="host"?"auto":w(u.value),s==="builder"&&i.nodes.backend.overrideModel){let H=new Set((ge?.tiers??D).map(S=>S.id));(u.value==="host"&&!H.has(i.nodes.backend.overrideModel)||y==="host"&&u.value!=="host"&&H.has(i.nodes.backend.overrideModel))&&(i.nodes.backend.overrideModel="")}Me()};let N=g.agent==="host"?ke({value:g.model,readOnlyMaster:s==="master",onChange:y=>{g.model=y,s==="builder"&&Pt(),F(),p()}}):ee({agent:g.agent,value:g.model,onChange:y=>{g.model=y,s==="builder"&&Pt(),F(),p()}});if(l.append(q("代理",u),q(g.agent==="host"&&s!=="master"?"子代理档位":"模型",N)),g.agent!=="host"&&h[g.agent]?.status==="fail"){l.classList.add("lane-degraded");let y=t("small",`⊘ ${h[g.agent].label||"未连接"} · 本次将回退到主控宿主`);y.className="lane-degrade-note",h[g.agent].reason&&(y.title=h[g.agent].reason),l.append(y)}}function Pt(){let l=n("build-model");l&&(l.textContent=i.nodes.backend.overrideModel||i.lanes.builder.model)}function wt(l){K=null,m=l,We(),n("editor").scrollIntoView({block:"nearest"}),n("editor").querySelector("input")?.focus()}function kt(l){m=null,K=l,We(),n("editor").scrollIntoView({block:"nearest"})}function ct(){return!!(J&&!R)}function pt(){Qt(n("runBanner"),J,{designMode:R,onToggleDesign:l=>{R=l,R?K=null:m=null,pt(),je(),Ke(),We()}})}function We(){let l=n("editor");if(l.replaceChildren(),!m&&ct()&&K){let u=(J.steps??[]).find(N=>N.nodeId===K);if(u){Zt(l,u,J,{canEditBlueprint:Object.hasOwn(i.nodes,K),onEditBlueprint:N=>wt(N),onSendCmd:$,onCancelJob:me,onClose:()=>{K=null,We()}});return}K=null}if(l.hidden=!m,!m)return;let s=i.nodes[m];l.append(t("h3","编辑节点 · "+s.title));for(let[u,N]of[["title","标题"],["sub","说明"]]){let y=t(u==="sub"?"textarea":"input");y.value=s[u],y.oninput=()=>{s[u]=y.value,je(),F(),p()},l.append(q(N,y))}if(m==="backend"){let u=i.lanes.builder.agent==="host"?ke({value:s.overrideModel,allowBlank:!0,blankLabel:"跟随实现岗位（默认）",onChange:N=>{s.overrideModel=N,je(),F(),p()}}):ee({agent:i.lanes.builder.agent,value:s.overrideModel,allowBlank:!0,blankLabel:"跟随实现岗位（默认）",onChange:N=>{s.overrideModel=N,je(),F(),p()}});l.append(q("覆盖实现模型（可选）",u))}let g=I("完成编辑",()=>{m=null,We()});g.className="primary";let h=t("div");h.className="editor-foot",h.append(g),l.append(h)}function je(){let l=i.extraAdvisorMode,s=i.stepsEnabled,g=ct(),h=g?new Map((J.steps??[]).map(j=>[j.nodeId,j])):null,u=(...j)=>!!(g&&j.some(ye=>{let G=h?.get(ye);return G&&G.status!=="skipped"})),N=l!=="off"||u("adv2Plan","auditNode"),y=l!=="off"?l:u("auditNode")?"audit":u("adv2Plan")?"parallel":"off",H=new Set,S=[["user","我"],["master","主控岗位"],["advisor1",y==="parallel"?"协同顾问 A":"协同顾问"],...N?[["advisor2",y==="audit"?"监督顾问":"协同顾问 B"]]:[],["builder","代码实现"]],T=n("lanes");T.className=N?"extra":"",T.replaceChildren();function _e(){let j=t("div");return j.className="swim-row",T.append(j),j}let de=_e();S.forEach(([j,ye],G)=>{let C=t("div");C.className="lane-head";let Le=t("div");Le.className="lane-title";let ue=t("span",`列 ${G}`);ue.className="lane-ix";let Be=t("strong",ye);if(Be.className="lane-name",Le.append(ue,Be),C.append(Le),j!=="user"&&it(C,j,i.lanes[j]),j==="master"){let He=I(l==="off"?"＋ 添加协同 / 监督顾问":l==="audit"?"× 移除监督顾问":"× 移除协同顾问",()=>ae(l==="off"?"parallel":"off"));if(He.className="ghost lane-add",C.append(He),i.lanes.master.agent!=="host"){let Re=t("small","CLI 代理会多一次转发，可能增加延迟。");Re.className="lane-tip",C.append(Re)}}de.append(C)});function ce(j){H.add(j.nodeId);let ye=bt(j),G=I(j.title||j.nodeId,()=>kt(j.nodeId));return G.className=`lane-node${j.dynamic?" dyn-card":""} ${At[ye]?.cls??"st-pending"}`,(j.summary||j.error)&&G.append(t("small",(j.error||j.summary).slice(0,80))),G.append(vt(ye)),G}function ie(j,ye,G){let C=_e();for(let[Le]of S){let ue=t("div");C.append(ue),Le==="user"&&(G?ue.append(W(j,s[G],Be=>{s[G]=Be,Me()})):ue.append(t("span",j)),ue.className="row-label");for(let Be of ye[Le]||[]){let He=i.nodes[Be],Re=h?.get(Be);Re&&H.add(Be);let Ht=Re&&Re.title||He.title,Tt=Re&&(Re.error||Re.summary||Re.observedModel||Re.configuredModel)||He.sub,at=I(Ht,()=>Re?kt(Be):wt(Be));if(at.className="lane-node",at.append(t("small",String(Tt).slice(0,100))),Be==="backend"){let Qe=Re?Re.observedModel||Re.configuredModel||"":He.overrideModel||i.lanes.builder.model;if(Qe){let b=t("small",Qe);b.className="badge",b.id="build-model",at.append(b)}}if(Re){let Qe=bt(Re);at.classList.add(At[Qe]?.cls??"st-pending"),at.append(vt(Qe))}else G&&!s[G]&&G!=="multiPropose"&&at.classList.add("inactive");if(ue.append(at),g)for(let Qe of J.steps??[])Qe.dynamic&&Qe.parentNodeId===Be&&!H.has(Qe.nodeId)&&ue.append(ce(Qe))}}}let O=s.multiPropose||u("adv1Plan","adv2Plan","synth1"),$e=y==="audit"||u("auditNode","revisePlan"),Ae=y==="audit"&&s.auditPlan||u("revisePlan"),Xe=s.build||u("verify");if(ie("需求",{user:["userNeed"],master:["intake"]}),ie("多路各出一份",{master:["masterPlan"],advisor1:O?["adv1Plan"]:[],advisor2:O&&y==="parallel"?["adv2Plan"]:[]},"multiPropose"),O||T.lastChild.children[1].prepend(t("small","日常单方案")),O&&ie("对比合成",{master:["synth1"]}),$e&&(ie("拍板前审查",{advisor2:["auditNode"]},"auditPlan"),Ae&&ie("回应意见",{master:["revisePlan"]})),ie("人工确认",{user:["gate"]},"gate"),ie("设计互审",{master:["design"],advisor1:["designRev"]},"design"),ie("开发派活",{master:["spec"],builder:["backend"]},"build"),Xe&&ie("独立核验",{master:["verify"]}),g){let j=(J.steps??[]).filter(ye=>!String(ye.nodeId).startsWith("delivery:")&&!H.has(ye.nodeId)&&(ye.dynamic||ye.status!=="skipped"));if(j.length){let ye=_e(),G=S.map(([C])=>C);for(let[C]of S){let Le=t("div");ye.append(Le),C==="user"&&(Le.append(t("span","运行追加")),Le.className="row-label");for(let ue of j)(G.includes(ue.lane)?ue.lane:"master")===C&&Le.append(ce(ue))}}}}function Ke(){let l={installed:"已安装",chained:"已链式接入",not_installed:"未安装"},s=ct(),g=s?new Map((J.steps??[]).map(h=>[h.nodeId,h])):null;n("rail").replaceChildren(...Object.entries(i.delivery).map(([h,u])=>{let N=g?.get("delivery:"+h),y=N?bt(N):null,H=t("div");if(H.className="rail-step"+(i.deliveryEnabled[h]?"":" inactive")+(y?" "+(At[y]?.cls??""):""),H.append(W(u.title,i.deliveryEnabled[h],S=>{i.deliveryEnabled[h]=S,Me()})),N){H.append(vt(y));let S=I("查看运行详情",()=>kt("delivery:"+h));S.type="button",S.className="ghost rail-run-btn",H.append(S)}if(h==="review"){it(H,"review",u);let S=u.trigger??"over_budget";H.append(q("审查触发",Y([["over_budget","超额或改核心文件时（默认）"],["always","每次提交都审"]],S,de=>{u.trigger=de,Me()})));let T=t("input");T.type="number",T.min="10",T.max="500",T.step="10",T.value=String(u.directBudgetLines??80),T.disabled=S==="always",T.oninput=()=>{let de=Number(T.value);Number.isInteger(de)&&de>=10&&de<=500&&(u.directBudgetLines=de,F(),p())},H.append(q("免审改动上限（行）",T));let _e=t("small","按有效增删行计，不含 dist/锁文件/test；改核心文件或新增 core 模块一律先审");if(_e.className="rail-note",H.append(_e),M("install_git_hook")){let de=t("div");de.className="hook-row";let ce=t("span",`提交钩子：${l[oe?.status]??"未安装"}`);ce.className="pill "+(oe?.status==="not_installed"?"muted":"ok");let ie=I(oe?.status==="not_installed"?"安装提交钩子":"更新钩子",async()=>{ie.disabled=!0;try{let O=fe?.(),$e=await r("install_git_hook",O?{repoPath:O}:{});oe=$e,Ke(),f("commit-msg 提交钩子已就绪（"+$e.status+"）")}catch(O){f(O.message,!0),ie.disabled=!1}});de.append(ce,ie),H.append(de)}}if(u.askOnL2){let S=t("small",he==="L3"?"L3 已授权自动推进":"L1 / L2 下先问再干");S.className="rail-note"+(he==="L3"?"":" ask"),H.append(S)}return H}))}function Ft(){!re||yt()||(re=!1,be(),le(),je(),Ke(),We(),p())}function Bt(l){l&&(oe=l,Ke())}function Et(l){if(!(!l||JSON.stringify(l)===JSON.stringify(U))){if(U=l,be(),yt()){re=!0;return}tt(),je(),Ke(),p()}}function Dt(l){if(!(!l||JSON.stringify(l)===JSON.stringify(Z))){if(Z=l,yt()){re=!0;return}tt(),le(),je(),Ke(),We()}}function Vt(l){if(!(!l||JSON.stringify(l)===JSON.stringify(ge))){if(ge=l,be(),yt()){re=!0;return}tt(),je(),Ke(),We()}}function e(){return k>0?-1:x}function a(l,s){!l||k>0||s!==void 0&&s!==x||JSON.stringify(l)===JSON.stringify(E)||(E=l,xe?.())}function d(l){let s=J?.runId??null;if(J=l||null,s&&J?.runId!==s&&(K=null),J&&J.runId!==s&&["running","blocked"].includes(J.status)&&!m&&(R=!1),pt(),yt()){re=!0;return}ct()?(tt(n("lanes")),tt(n("rail")),je(),Ke(),m||We()):J||(K=null,je(),Ke(),m||We())}function v(){!J||!["running","blocked"].includes(J.status)||(pt(),!m&&ct()&&K&&We())}function se(){let l={},s=[i.lanes.builder?.agent&&{agent:i.lanes.builder.agent,model:i.nodes.backend?.overrideModel||i.lanes.builder.model},i.lanes.advisor1,i.lanes.advisor2,i.delivery.review,i.lanes.master];for(let g of s){let h=g?.agent,u=typeof g?.model=="string"?g.model.trim():"";["codex","claude","dsh"].includes(h)&&u&&u!=="auto"&&!l[h]&&(l[h]=u)}return l}function Q(l){te=!!l,be()}async function De(){let l=[n("saveFlow"),n("saveFlowTop")].filter(Boolean);l.forEach(s=>{s.disabled=!0});try{let s=await r("update_workflow",nt());return qe=Ee(),F(),n("source").textContent="配置来源："+s.path,f("工作流已保存"),!0}catch(s){return f(s.message,!0),!1}finally{l.forEach(s=>{s.disabled=!1})}}function Me(){tt(),be(),le(),pt(),je(),Ke(),We(),F(),p()}n("source").textContent="配置来源："+o.pipelineSource,n("goal").oninput=()=>p();for(let l of document.querySelectorAll("[data-goal]"))l.onclick=()=>{n("goal").value=l.dataset.goal,p(0)};return n("saveFlow").onclick=De,n("saveFlowTop")&&(n("saveFlowTop").onclick=De),n("refreshModelsBtn")&&(n("refreshModelsBtn").onclick=async()=>{let l=n("refreshModelsBtn");l.disabled=!0,l.textContent="正在刷新…";try{let s=await r("model_catalog",{refresh:!0});s.modelCatalog&&(Z=s.modelCatalog,Se?.(Z),le(),je(),Ke(),We()),f(s.cliRefreshed===!1?"已刷新本地模型来源（Codex CLI 实时列表暂不可达）":"模型目录已刷新")}catch(s){f(s.message,!0)}finally{l.disabled=!1,l.textContent="↻ 刷新模型"}}),Me(),{preview:p,isDirty:Ve,save:De,setHookStatus:Bt,setAvailability:Et,setCatalog:Dt,setHostInfo:Vt,setLexicon:a,getLexEpoch:e,setProbing:Q,setLiveRun:d,tickLiveClock:v,getSelectedModels:se}}function cn(o){let{request:r,poll:n}=o,t=o.mode==="web",q=t?"web-console":"mcp-app",I=new Set,pe=e=>I.has(e),f=(e,a={})=>r("app_console_action",{action:e,...a}),fe=!1,c=e=>document.getElementById(e),Se=["gemini","codex","dsh","claude"],$={goal:"目标",decisions_and_rejections:"决策与否决",anchors:"锚点",blockers:"阻碍",next_action:"下一步"},me=e=>e.split(/\r?\n/).map(a=>a.trim()).filter(Boolean),i=(e,a)=>{let d=document.createElement(e);return a!==void 0&&(d.textContent=a),d},M=(e,a)=>{let d=i("button",e);return d.onclick=a,d},he=(e,a)=>{let d=i("label",e);return d.append(a),d},Oe,m=(e,a=!1)=>{let d=c("notice");d.textContent=e,d.classList.toggle("warn",a),clearTimeout(Oe),e&&(Oe=setTimeout(()=>{d.textContent=""},a?9e3:4e3))};c("notice").onclick=()=>{clearTimeout(Oe),c("notice").textContent=""};function oe(e,a){c(e).onclick=async()=>{let d=c(e);d.disabled=!0;try{await a()}catch(v){m(v.message,!0)}finally{d.disabled=!1}}}function U(e,a){let d=0,v;return(se=180)=>{let Q=++d;clearTimeout(v),v=setTimeout(async()=>{try{await e(()=>Q===d)}catch(De){Q===d&&a(De.message)}},se)}}let te={workflow:{title:"阵型与自主权 · 使用指南",intro:"决定一次任务有几个模型参与、彼此怎么协作，以及哪些关键节点必须停下来问你。",bullets:["日常开发：主控单出方案后直接派活给实现模型，最快最省额度。","标准开发：主控与协同顾问各自独立盲写方案，主控逐条对比合成后再请你拍板。","双协同顾问（三方案并行）：主控 + 两位协同顾问三路独立盲写，适合探索重大架构方案。","完整研发 · 监督顾问：双脑合成方案后，由监督顾问在「拍板前」挑盲点与查可行性（默认 1 轮，首轮分歧多时向你申请加轮，最高 3 轮）。","自主权 L1（每步问你）/ L2（拍板与合并问你，默认）/ L3（非高危自动推进）；自主权只影响是否先问你，不影响提交审查门槛。","通过「主动建议协同」6 档滑块（从不 / 低 / 中 / 高 / 特高 / 总是）调节建议频率，并可展开「冷却与词库」微调冷却分钟/轮次及查看自动学习/静音的关键词；未经你同意绝不私自调用外部模型。"]},lanes:{title:"岗位与协作顺序 · 使用指南",intro:"每一列代表固定岗位，列头可随时换员工与模型型号，下方方块按时间顺序执行。",bullets:["列 0（我）：你的提需求与拍板节点。","列 1（主控岗位）：跟随当前宿主（动态识别 Antigravity / Claude Code / Codex），主窗口模型由聊天框底部决定；非主控岗位选「主控兼任 · 子代理档位」时可挑 pro / flash / flash_lite 等子代理档位（跨宿主自动映射），独立进程请选「Antigravity CLI（agy）」。","模型输入框同时支持下拉选预设型号和手动键入未来新型号；点击任意中文方块可在下方直接改标题、职责或为后端指定独立覆盖模型。","勾选每行左侧复选框可临时开关「多路各出一份」「人工确认」「设计互审」「开发派活」等阶段。"]},rail:{title:"交付横轨 · 使用指南",intro:"当代码写完并且主控读改动、跑完测试后，按勾选的环节依次推进交付。",bullets:["纯本地开发仓库建议只勾选「独立代码审查」「自动检查」「合并」。","「独立代码审查」支持按「超额或改核心文件时（默认）」或「每次提交都审」触发；点击「安装提交钩子」即可在当前仓库启用 commit-msg 客观卡点（兼容已有钩子）。","「合并」与「发布」在 L1/L2 下强制先问再干，绝不静默推生产。"]},usage:{title:"用量统计 · 口径说明",intro:"只读本机记录；没有记录不代表没有使用。不调模型，不连接计费服务。",bullets:["统计口径：「全部本机」统计本机所有工具会话；「仅本插件任务」统计经由经纬派发的 Codex / Claude / DSH 任务以及驱动这些任务的主控 Antigravity 对话消耗，不混入外部个人闲聊或独立桌宠会话。","真实消耗 Tokens = 新增输入 + 写入缓存 + 输出。读取缓存不计入真实消耗；推理量已包含在输出中，不再加一次。","缓存命中率 = 缓存读取 ÷（新增输入 + 缓存读取 + 缓存写入）。分母为零时显示 0%。","每个应用在所选时段只采用一个来源：优先 CC Switch 账本；无覆盖时读取 Codex 或 Claude 本机日志，不跨来源相加。","成本优先取账本金额；缺失时按项目价格、CC Switch 价格、内置价格依次估算。未知价显示未定价，总成本只累加已知金额，不代表账单。","按当前本地时区分桶，当天按小时，其余按自然日。重复查询缓存 15 秒；表格翻页不改变汇总口径。"]},dryrun:{title:"流程彩排 · 使用指南",intro:"“纸上空跑排演”——只计算流程与拼装提示词，不调用任何大模型，不消耗额度。",bullets:["输入一句测试目标，先看基础路线的调用数、暂停数与体检，再按需展开底部的提示词和原始数据。","用来确认：顾问确实看不到主控草稿、监督审查确实排在拍板前、高危交付步骤确实标记了 askFirst。"]},promptlab:{title:"Prompt 实验室（编辑模板）· 使用指南",intro:"给 Codex、Claude、DSH 或 Gemini 定制专属工作习惯，相当于写给某个 AI 员工的岗位守则。",bullets:["追加（append，推荐）：保留系统默认安全守则，在末尾补充你的个人偏好（如“始终用中文汇报”“优先补齐边界单测”）。","覆盖（override）：完全替换该员工模板，正文必须包含 {{goal}} 占位符。","槽位留空表示对该员工所有任务生效；填槽位名（如 review / backend）则仅对该岗位生效。改坏了点「恢复默认」随时还原。"]},compiled:{title:"实时编译预览 · 使用指南",intro:"展示套用你左侧模板后，最终真正发给该 AI 员工的完整提示词文本。",bullets:["内置 6 字段标准结构（目标 / 范围 / 禁区 / 否决项 / 验收标准 / 上下文），且自动经过敏感密钥脱敏。","预览纯本地计算，不会触发真实模型调用。"]},jobs:{title:"运行中任务与一键急停 · 使用指南",intro:"集中显示当前后台正在运行的外部 AI 任务，发现方向跑偏可立即精准刹车。",bullets:["通道 A（Codex CLI）、Claude Code CLI、DSH 均支持按作用域与任务 ID 精确一键急停。","通道 B（Codex 桌面版窗口任务）受限于本地桌面管道接口，若不支持远程急停按钮会自动置灰，需直接去 Codex 桌面窗口点停止。"]},diff:{title:"工作树 Diff · 使用指南",intro:"直接读取指定本地 Git 仓库的改动统计与变更文件列表（包含未跟踪的新文件）。",bullets:["顶部下拉框会自动汇总最近 Antigravity 对话、经纬任务及 Codex / Claude 会话涉及的本地工作区；选中后自动填入路径，再点击「读取 Diff」即可查看。","也可以在输入框手填任意本地 Git 仓库绝对路径；读取成功后会自动加入近期列表。","输出路径和内容会自动脱敏，且受大小上限保护防止刷爆面板。"]},handoff:{title:"交接黑板（5 要素交接卡）· 使用指南",intro:"跨模型、跨软件无缝交接进度的共享便签，写进本地状态目录供所有宿主共享。",bullets:["每张卡包含 5 要素：目标、决策与否决、锚点（关键文件/提交）、阻碍、下一步。","点开「写一张交接卡」后，可在顶部下拉框选择最近的 Antigravity / Codex / Claude 对话，点击「✦ AI 生成草稿」由后台轻量模型自动提炼并填入 5 个框，核对修改后再点发布。","发布后换到 Codex 桌面版、Claude Code 或 DSH 认领即可接力不丢上下文。"]},weekly:{title:"每周复盘 · 使用指南",intro:"自动读取近 7 天通过编排器派发的运行账本，帮你量化多 Agent 协作效率。",bullets:["统计运行次数、返工次数、阶段总耗时、各槽位命中率与长期闲置槽位。","仅统计经由正式 MCP 工具派发的任务；初始状态为 0 属正常现象。"]},health:{title:"工具健康 · 使用指南",intro:"对本机 5 大依赖（Git / Codex CLI / Codex Desktop / Claude CLI / DSH）做只读连通检测。",bullets:["结果缓存 15 秒，点「刷新看板」可更新状态，全程只读不触发付费模型调用。"]}},re=c("helpDialog");function J(e){let a=te[e];if(!a)return;c("helpTitle").textContent=a.title;let d=i("ul");for(let v of a.bullets)d.append(i("li",v));c("helpBody").replaceChildren(i("p",a.intro),d),typeof re.showModal=="function"&&re.showModal()}c("helpClose").onclick=()=>re.close(),re.onclick=e=>{e.target===re&&re.close()};for(let e of document.querySelectorAll("[data-help]"))e.onclick=()=>J(e.dataset.help);let R=[...document.querySelectorAll("#paletteSeg [data-palette]")];function K(e){e==="host"?document.documentElement.removeAttribute("data-palette"):document.documentElement.setAttribute("data-palette",e);for(let a of R)a.setAttribute("aria-checked",String(a.dataset.palette===e))}for(let e of R)e.onclick=()=>K(e.dataset.palette);let Z=c("confirmDialog");function ne(){return!E?.isDirty?.()||typeof Z.showModal!="function"?Promise.resolve("discard"):new Promise(e=>{let a=d=>{Z.close(),e(d)};c("confirmSave").onclick=()=>a("save"),c("confirmDiscard").onclick=()=>a("discard"),c("confirmCancel").onclick=()=>a("cancel"),Z.oncancel=d=>{d.preventDefault(),a("cancel")},Z.showModal()})}let Ne=an({web:t,api:f,$:c,node:i,button:M,message:m}),E,Te="flow";function x(e){tt(),Te=e;for(let a of document.querySelectorAll("[data-tab]")){let d=a.dataset.tab===e;c(a.dataset.tab).hidden=!d,a.setAttribute("aria-selected",String(d))}Te==="board"&&fe&&ee(),Te==="usage"&&fe&&Ne.usage()}for(let e of document.querySelectorAll("[data-tab]"))e.onclick=async()=>{let a=e.dataset.tab;if(a!==Te){if(Te==="flow"&&E?.isDirty?.()){let d=await ne();if(d==="cancel"||d==="save"&&!await E.save())return}x(a)}};let k=()=>E?.preview();for(let e of Se)c("agent").add(new Option(e,e));c("agent").value="codex";let V=()=>({agent:c("agent").value,...c("slot").value.trim()?{slot:c("slot").value.trim()}:{}});function xe(){let e=c("text").value,a=e?e.split(/\r?\n/).length:0;c("count").textContent=`${a} 行 · ${Array.from(e).length} 字符`+(a>30?" · 已超过 30 行，建议精简关键指令":""),c("count").classList.toggle("warn",a>30)}let ve=0,X=0,Ie=U(async e=>{let a=ve,d=await f("prompt_preview",{...V(),mode:c("mode").value,templateText:c("text").value});e()&&a===ve&&(c("compiled").textContent=d.prompt)},e=>c("compiled").textContent=e),D=U(async e=>{let a=X,d=await f("prompt_preview",V());!e()||a!==X||(c("text").value=d.templateText||"",c("mode").value=d.mode||"append",xe(),c("compiled").textContent=d.prompt)},e=>c("compiled").textContent=e);function ge(){ve++,X++,c("text").value="",c("compiled").textContent="载入模板…",xe(),D()}c("agent").onchange=ge,c("slot").oninput=ge;function we(){X++,xe(),Ie()}c("text").oninput=we,c("mode").onchange=we;for(let e of["goal","scope","forbidden","rejected","acceptance","context"]){let a="{{"+e+"}}";c("chips").append(M(a,()=>{let d=c("text");d.setRangeText(a,d.selectionStart,d.selectionEnd,"end"),d.focus(),we()}))}oe("savePrompt",async()=>{let e=await f("prompt_save",{...V(),mode:c("mode").value,templateText:c("text").value});m(e.warnings.length?"已保存；模板较长，建议精简":"模板已保存"),k()}),oe("reset",async()=>{await f("prompt_reset",V()),ge(),k(),m("已移除当前自定义模板")});function Ue(e){let a=i("dl");for(let[d,v]of e)a.append(i("dt",d),i("dd",Array.isArray(v)?v.join(`
+`)||"无":String(v??"—")));return a}for(let[e,a]of Object.entries($)){let d=i("textarea");d.id="field-"+e,d.rows=2,c("cardFields").append(he(a,d))}oe("publish",async()=>{let e={};for(let a in $){let d=c("field-"+a).value.trim();e[a]=["goal","next_action"].includes(a)?d:me(d)}if(!e.goal||!e.next_action)throw Error("请填写目标与下一步");await f("handoff_publish",{actor:q,card:e});for(let a in $)c("field-"+a).value="";c("aiDraftMeta").textContent="",await ee(),c("composeCard").open=!1,m("交接卡已发布")});function Ee(e){let a={ready_for_handoff:["待认领","run"],claimed:["已认领","muted"],completed:["已完成","ok"]},d=e.handoffCards.map(g=>{let h=i("article");h.className="hcard";let u=i("div");u.className="hcard-head";let[N,y]=a[g.status]??[g.status,"muted"],H=i("span",N);H.className="pill "+y,u.append(H),h.append(u,Ue(Object.entries($).map(([T,_e])=>[_e,g[T]])));let S=g.status==="ready_for_handoff";if(S||g.status==="claimed"&&g.recent_activity?.actor===q){let T=M(S?"认领":"标记完成",async()=>{T.disabled=!0;try{await f("handoff_"+(S?"claim":"complete"),{cardId:g.id,actor:q}),await ee()}catch(_e){m(_e.message,!0),T.disabled=!1}});S&&(T.className="primary"),u.append(T)}return h});c("cards").replaceChildren(...d.length?d:[Ze("黑板还是空的","需要换宿主或换模型接力时，写一张交接卡留给下一位。")]);let v=e.weeklyReview,se=i("div");se.className="metrics compact";for(let[g,h]of[["运行次数",String(v.runs??0)],["返工次数",String(v.reworkCount??0)],["阶段耗时",et(v.durationMs)]]){let u=i("div");u.append(i("small",g),i("strong",h)),se.append(u)}let Q=[];if(v.guardStats){let g=v.guardStats,h=i("div");h.className="guard-metrics";for(let[u,N]of[["直改",g.directCount??0],["过审",g.reviewedCount??0],["豁免",g.waivedCount??0],["无审查记录",g.unregisteredCount==null?"未检查":g.unregisteredCount]]){let y=i("div");y.append(i("small",u),i("strong",String(N))),h.append(y)}Q.push(h)}let De=v.guardStats?.collabSuggested?`采纳 ${v.guardStats.collabAccepted??0}/${v.guardStats.collabSuggested}（跳过 ${v.guardStats.collabDismissed??0}）`:"暂无建议记录";c("weekly").replaceChildren(se,...Q,Ue([["协同建议",De],["槽位命中率",Object.entries(v.stageHitRate).map(([g,h])=>g+" "+Math.round(h*100)+"%")],["未使用槽位",v.unusedSlots]]));let Me=e.health,l=e.agentAvailability?.agents??{},s=(g,h,u)=>{let N=i("span"),y=u?u.status==="ok":!!h,H=u?u.status==="ok"&&Number.isFinite(u.latencyMs)?`已连通 ${et(u.latencyMs)}`:u.label:h?"可用":"未就绪";return N.className="health-chip"+(y?" ok":u?.status==="fail"?" bad":""),u?.reason&&(N.title=u.reason),N.append(i("i"),document.createTextNode(g),i("small",H)),N};c("health").replaceChildren(s("Git",Me.git?.available,null),s("Codex CLI",Me.codex?.available&&Me.codex?.appServerAvailable,l.codex),s("Codex Desktop",Me.desktop?.historyConnected||Me.desktop?.ipcConnected,null),s("Claude CLI",Me.claude?.available,l.claude),s("DSH",Me.dsh?.headlessAvailable,l.dsh))}function qe(e){if(t){c("jobs").textContent="独立 Web 控制台不连接宿主进程内存任务，急停请在宿主 MCP 工作台操作；可切换到「历史记录 / 工作流历史」查看跨宿主共享账本";return}if(!e.length){c("jobs").replaceChildren(Ze("暂无运行中的任务","外部 AI 在后台干活时，会实时出现在这里。"));return}let a=i("div");a.className="job-list";let d={codex:"Codex",claude:"Claude",dsh:"DSH",gemini:"Gemini",codex_desktop:"Codex Desktop"};a.append(...e.map(v=>{let se=i("div");se.className="job-row";let Q=i("div");Q.className="job-main";let De=i("div");De.className="job-head";let Me=i("strong",v.title||"后台任务");Me.className="job-title",Me.title=v.title||"后台任务",De.append(Me,qt(v.status));let l=[d[v.agent]??v.agent];v.model&&l.push(v.model),v.slot&&v.slot!==v.agent&&l.push("槽位 "+v.slot),Number.isFinite(v.startedAt)&&l.push("已运行 "+et(Math.max(0,Date.now()-v.startedAt)));let s=i("div");s.className="job-meta";let g=String(v.jobId??""),h=i("code","#"+(g.length>12?g.slice(0,8):g));h.className="job-id",h.title="任务编号："+g,s.append(i("span",l.join(" · ")),h),Q.append(De,s);let u=M("一键急停",async()=>{u.disabled=!0;try{let{agent:N,scope:y,jobId:H}=v,S=await f("cancel_job",{agent:N,scope:y,jobId:H});m(S.supported===!1||S.requested===!1?"未发出中断请求":"已请求中断，请刷新核对状态"),await ee()}catch(N){m(N.message,!0),u.disabled=!1}});return u.className="danger",u.disabled=!v.canCancel,u.disabled&&(u.title="当前传输不支持精确中断"),se.append(Q,u),se})),c("jobs").replaceChildren(a)}function Ve(e=[]){let a=c("worktreePicker"),d=c("worktree").value.trim(),se=[new Option(e.length?"— 选择最近工作区，或在下方手动输入 —":"— 暂未发现近期工作区，请手动输入路径 —",""),...e.map(Q=>{let De=`（${Q.sourceLabel}${Q.isGit?" · Git":" · 非 Git"}）`;return new Option(`${Q.name} · ${Q.path}${De}`,Q.path)})];a.replaceChildren(...se),d&&e.some(Q=>Q.path===d)&&(a.value=d)}c("worktreePicker").onchange=()=>{let e=c("worktreePicker").value;e&&(c("worktree").value=e)};let F=new Map,ze=!1,ot={agy:"Antigravity",codex:"Codex",claude:"Claude"};async function Ge(e=!1){if(ze&&!e)return;let a=c("convPicker"),d=a.value;a.replaceChildren(new Option("正在读取最近对话…",""));try{let{items:v=[]}=await f("recent_conversations",{limit:20});F=new Map(v.map(Q=>[Q.key,Q]));let se=[new Option(v.length?"— 请选择最近的对话 —":"— 暂未找到近期本地对话记录 —",""),...v.map(Q=>{let De=Q.workspace?` · ${Q.workspace}`:"",Me=Q.updatedAt?` · ${ht(Q.updatedAt)}`:"";return new Option(`[${ot[Q.source]??Q.source}] ${Q.title}${De}${Me}`,Q.key)})];a.replaceChildren(...se),d&&F.has(d)?a.value=d:v.length&&(a.value=v[0].key),ze=!0}catch(v){a.replaceChildren(new Option("读取最近对话失败，请点击右侧重试","")),m(v.message,!0)}}c("composeCard").ontoggle=()=>{c("composeCard").open&&fe&&Ge(!1)},oe("refreshConvs",()=>Ge(!0)),oe("aiDraft",async()=>{let e=c("convPicker").value,a=F.get(e);if(!a)throw Error("请先在下拉框中选择一个最近的对话");let d=c("aiDraftMeta");d.classList.remove("warn"),d.textContent="正在由后台轻量模型提炼 5 要素交接卡，请稍候…";try{let{card:v,meta:se}=await f("handoff_ai_draft",{source:a.source,id:a.id});for(let De in $){let Me=v[De];c("field-"+De).value=Array.isArray(Me)?Me.join(`
+`):String(Me??"")}c("cardFields").classList.add("draft-filled"),setTimeout(()=>c("cardFields").classList.remove("draft-filled"),2600);let Q=se.generatorModel?`（${se.generatorModel}）`:"";d.textContent=`已由 ${se.generatorAgent}${Q} 生成草稿，耗时 ${et(se.durationMs)} · 请核对修改后点击「发布交接卡」`,m("已填入 AI 交接卡草稿，请核对后再发布")}catch(v){throw d.classList.add("warn"),d.textContent="生成失败："+v.message,v}});let Pe=null,nt=null,p=null,Y=null;function W(e,a,d){p=e,a&&(Pe=a),d!==void 0&&(nt=d);let v=c("collabBar");if(tt(v),!e||e.recommend==="none"){Y=null,v.hidden=!0,v.replaceChildren();return}v.hidden=!1;let se=e.conversationId??"default",Q=e.taskHash;if(e.dismissed){Y=null,v.className="collab-bar muted-bar";let C=i("div");C.className="collab-info",C.append(i("strong","经纬协同 · 本任务已暂不提示"));let Le=M("恢复提示",async()=>{Le.disabled=!0;try{await f("collab_restore",{conversationId:se,taskHash:Q});let ue=await f("collab_advice_latest",{conversationId:se});W(ue,Pe,nt),m("已恢复本任务协同建议")}catch(ue){m(ue.message,!0),Le.disabled=!1}});v.replaceChildren(C,Le);return}v.className="collab-bar";let De=i("div");De.className="collab-info";let Me=e.avoidedSameBrand?" · 已避开同品牌宿主":"",l=i("div");l.className="collab-ctrls";let s=Pe??{},g=nt?.agents??{},h=i("select");h.title="仅本次临时切换代理";let u=[];for(let[C,Le]of Object.entries(s))if(C!=="host"){let ue=g[C],Be=ue?.glyph??"○",He=ue?.status==="fail",Re=new Option(`${Be} ${Le.label}${He?" · 未连接":""}`,C);He?Re.disabled=!0:u.push(C),h.add(Re)}if(e.agent&&![...h.options].some(C=>C.value===e.agent)){let C=new Option(e.agent,e.agent);g[e.agent]?.status==="fail"?C.disabled=!0:u.push(e.agent),h.add(C)}let N=Y?.conversationId===se&&Y?.taskHash===Q?Y:null,y=N?.agent&&u.includes(N.agent)?N.agent:null,H=!!(e.agent&&u.length&&!u.includes(e.agent)),S=y??(u.includes(e.agent)?e.agent:u[0]??e.agent??"claude"),T=C=>s[C]?.entries?.find(Le=>Le.source==="builtin")?.id??s[C]?.models?.[0]??"",_e=y?N.model??"":S===e.agent&&e.model||T(S),de=s[S]?.label??e.agentLabel??S,ce=u.length?`推荐 ${de}（${_e}）· 预计调用 ${e.expectedCalls??1} 次${Me}${H?" · 原推荐未连接已切备选":""}`:"全部外部代理未连接，当前无法外派协同顾问";De.append(i("strong",`💡 经纬协同 · ${e.reason}`),i("small",ce)),h.value=S;let ie=_e,O=()=>{Y={conversationId:se,taskHash:Q,agent:h.value,model:ie}},$e=i("span"),Ae=(C,Le)=>{tt(v),ie=Le||T(C);let ue=jt({agent:C,agentInfo:s[C],value:ie,size:"xs",message:m,onChange:Be=>{ie=Be,O()}});$e.replaceChildren(ue.el)};Ae(S,_e),h.onchange=()=>{tt(),Ae(h.value,""),O()};let Xe=async(C,Le)=>{let ue=h.value,Be=ie.trim(),He=`${C}（仅本次使用 ${ue}${Be?" / "+Be:""}）：${Le}`;m(await o.sendMessage(He)||`已发送 ${C} 指令`)},j=M("w1 审查",()=>Xe("w1","请独立挑刺审查当前方案").catch(C=>m(C.message,!0))),ye=M("w2 背靠背对比",()=>Xe("w2","请依据用户原话背靠背另写一版对比").catch(C=>m(C.message,!0)));u.length||(j.disabled=!0,ye.disabled=!0,j.title=ye.title="全部外部代理未连接，请先排查连通性"),e.recommend==="co_propose"?ye.className="primary":j.className="primary";let G=M("w0 不再提示",async()=>{G.disabled=!0;try{await f("collab_dismiss",{conversationId:se,taskHash:Q}),W({...e,dismissed:!0},Pe,nt),m("本任务将不再主动提示")}catch(C){m(C.message,!0),G.disabled=!1}});G.className="ghost",l.append(h,$e,j,ye,G),v.replaceChildren(De,l)}function ae(e){let a=!pe("read_diff");if(c("readDiff").disabled=c("worktreePicker").disabled=a,a){c("diff").textContent="独立 Web 控制台暂不提供工作树 Diff，请在宿主 MCP 工作台查看";return}c("diff").textContent=e?.error??(e?[e.diffStat||"无已跟踪文件差异",...e.changedPaths,e.truncated?"（列表已截断）":""].join(`
+`):"选择或输入仓库路径后点「读取 Diff」")}let le=[];function be(e,a){le=Array.isArray(e.activeJobs)?e.activeJobs:[];let d=le.length;c("appHeader").dataset.running=String(d>0),c("hdRunCount").hidden=d===0,c("hdRunCount").textContent=String(d),Ee(e),qe(e.activeJobs),Ne.monitor(e),Array.isArray(e.recentWorktrees)&&Ve(e.recentWorktrees),"latestAdvice"in e&&!yt()&&W(e.latestAdvice,e.modelCatalog,e.agentAvailability),e.gitHookStatus&&E?.setHookStatus&&E.setHookStatus(e.gitHookStatus),e.agentAvailability&&E?.setAvailability&&E.setAvailability(e.agentAvailability),e.modelCatalog&&E?.setCatalog&&E.setCatalog(e.modelCatalog),e.hostInfo&&E?.setHostInfo&&E.setHostInfo(e.hostInfo),e.collabLexicon&&E?.setLexicon&&E.setLexicon(e.collabLexicon,a)}let A=0,w=0;async function ee(){let e=++A,a=c("worktree").value.trim(),d=++w,v=E?.getLexEpoch?.();try{let se=await r("app_console_state",a?{worktreePath:a}:{});if(e!==A)return;I=new Set(se.capabilities),E||Bt(se),be(se,v),d===w&&a===c("worktree").value.trim()&&ae(se.diffPreview)}catch(se){e===A&&m(se.message,!0)}}let ke=null;async function it(){if(ke)return ke;let e=c("probeHealthBtn");return e&&(e.disabled=!0),E?.setProbing?.(!0),ke=(async()=>{try{let a=E?.getSelectedModels?.()??{},d=await f("connectivity_probe",Object.keys(a).length?{models:a}:{});return d.modelCatalog&&(Pe=d.modelCatalog,E?.setCatalog?.(d.modelCatalog)),d.availability&&(nt=d.availability,E?.setAvailability?.(d.availability),p&&W(p,Pe,nt)),await ee(),m(d.availability?.allExternalUnavailable?"全部外部代理未连接，已自动降级为单主控模式":`连通测试完成：${d.availability?.connectedExternalCount??0} / 3 个外部代理已连通，模型实测状态已同步`),d}catch(a){throw m(a.message,!0),a}finally{ke=null,e&&(e.disabled=!1),E?.setProbing?.(!1)}})(),ke}async function Pt(e){m(await o.sendMessage(e)||"已发送指令到聊天框")}let wt=null,kt=!1,ct=null,pt=null,We=null,je=null;async function Ke(){if(!(!fe||document.hidden||kt)){kt=!0;try{let e={action:"workflow_run_poll"};ct&&(e.sinceRunId=ct),pt!=null&&(e.sinceVersion=pt),We!=null&&(e.sinceStale=We);let a=await n(e);if(!a)return;a.activeRunId===null?je!==null&&(je=null,ct=null,pt=null,We=null,E?.setLiveRun?.(null)):a.changed&&a.run?(je=a.run,ct=a.activeRunId,pt=a.version,We=a.staleSig??"0:",E?.setLiveRun?.(a.run)):je&&["running","blocked"].includes(je.status)&&E?.tickLiveClock?.()}catch{}finally{kt=!1,Ft()}}}function Ft(){clearTimeout(wt),!(!fe||document.hidden)&&(wt=setTimeout(()=>{Ke()},2e3))}document.addEventListener("visibilitychange",()=>{document.hidden?(clearTimeout(wt),wt=null):fe&&Ke()});function Bt(e){E=rn(e,{api:f,$:c,node:i,label:he,button:M,latest:U,message:m,getRepoPath:()=>c("worktree").value.trim()||void 0,runProbe:it,onCatalog:a=>{Pe=a,p&&W(p,Pe,nt)},onSendCmd:a=>Pt(a).catch(d=>m(d.message,!0)),onCancelJob:pe("cancel_job")?async({agent:a,jobId:d})=>{try{let v=le.find(se=>se.jobId===d&&se.agent===a);if(!v){let se=await r("app_console_state",{});le=Array.isArray(se.activeJobs)?se.activeJobs:[],v=le.find(Q=>Q.jobId===d&&Q.agent===a)}if(!v?.scope)throw Error("该外部任务已不在运行中或无法核实作用域");await f("cancel_job",{agent:a,jobId:d,scope:v.scope}),m("已发出急停指令"),await ee(),Ke()}catch(v){m(v.message,!0)}}:null}),je&&E.setLiveRun(je)}oe("refresh",async()=>{await ee(),c("composeCard").open&&await Ge(!0)}),c("probeHealthBtn").onclick=()=>{it().catch(()=>{})},oe("readDiff",async()=>{let e=++w,a=c("worktree").value.trim();try{let d=await f("read_diff",{worktreePath:a});e===w&&a===c("worktree").value.trim()&&(ae(d),f("recent_worktrees",{}).then(v=>Ve(v.items)).catch(()=>{}))}catch(d){e===w&&ae({error:d.message})}});function Et(e){e?.theme&&(document.documentElement.dataset.theme=e.theme)}function Dt(e){let a={pipeline:"flow",prompts:"lab",monitor:"board",usage:"usage"}[e];a&&a!==Te&&x(a)}o.onHostContextChanged(Et),o.onToolInput(({arguments:e})=>{typeof e?.worktreePath=="string"&&(c("worktree").value=e.worktreePath),Dt(e?.tab)}),o.onToolResult(e=>{let a=e.structuredContent;if(!a||e.isError){m(e.content?.[0]?.text??"无法打开面板",!0);return}I=new Set(a.capabilities),Dt(a.tab),!E&&fe&&Bt(a),A||(be(a),ae(a.diffPreview))}),oe("ask",async()=>{o.canSendMessage()&&await o.sendMessage("请帮我分析经纬工作台中的监控状态。")});async function Vt(){t&&(ae(null),qe([])),await o.connect(),Et(o.getHostContext()),fe=!0;let e=o.canSendMessage();c("ask").hidden=!e,c("hdSep").hidden=!e,await ee(),ge(),Te==="usage"&&Ne.usage(),Ke()}return Vt().catch(e=>m(e.message,!0))}function Jt(o,r){let n=[],t=0;function q(){for(;t<r&&n.length;){let{args:I,resolve:pe,reject:f}=n.shift();t++,Promise.resolve().then(()=>o(...I)).then(pe,f).finally(()=>{t--,q()})}}return(...I)=>new Promise((pe,f)=>{n.push({args:I,resolve:pe,reject:f}),q()})}function mn(){let o=new URLSearchParams(location.search).get("token");history.replaceState(null,"",location.pathname);let r=matchMedia("(prefers-color-scheme: dark)"),n=()=>({theme:r.matches?"dark":"light"}),t=new Set;async function q(f,fe={}){if(f!=="state"&&!t.has(f))throw Error("独立 Web 控制台未提供该操作");let c=Ut(f),Se=await fetch(`/api/${zt(f)}`,{method:c,mode:"same-origin",redirect:"error",headers:{Authorization:`Bearer ${o}`,"Content-Type":"application/json"},...c==="GET"?{}:{body:JSON.stringify(fe)}}),$=await Se.json();if(!Se.ok)throw Error($.error??`请求失败 (${Se.status})`);return $}let I=Jt(q,2),pe=Jt(({action:f,...fe})=>q(f,fe),1);return{mode:"web",connect:async()=>{if(!o)throw Error("请使用终端打印的完整启动链接")},poll:pe,async request(f,fe={}){if(f==="app_console_action"){let{action:me,...i}=fe;return I(me,i)}if(f!=="app_console_state")throw Error("未知控制台请求");let c=await I("state");t=new Set(c.capabilities);let[Se,$]=await Promise.all([I("recent_worktrees").catch(()=>({items:[]})),I("history_query",{pageSize:3}).catch(()=>({rows:[]}))]);return{...c,recentWorktrees:Se.items,recentHistory:$.rows,handoffCards:c.handoffCards.slice().reverse(),activeJobs:[],diffPreview:null}},canSendMessage:()=>!1,sendMessage:Gt,getHostContext:n,onHostContextChanged:f=>r.addEventListener("change",()=>f(n())),onToolInput(){},onToolResult(){}}}cn(mn());})();
+</script></body></html>

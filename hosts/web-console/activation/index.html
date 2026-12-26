@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>经纬 · 原窗口更新体验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#213749;background:#f7fafc;font:14px/1.5 "Microsoft YaHei",sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#103745;color:#f4ffff;padding:10px clamp(14px,3vw,40px)}
+strong{font-size:13px;color:#90e6d5;white-space:nowrap}#version{font:600 14px ui-monospace,monospace}#state{flex:1;min-width:160px;color:#d3e4ed}
+#state[data-status=done]{color:#a1f5cd}#state:is([data-status=draft],[data-status=tasks]){color:#ffdd92}
+button{font:inherit;font-weight:600;border:1px solid #71d8c6;background:#a1efde;border-radius:7px;padding:5px 14px;color:#133745;cursor:pointer}button:hover{background:#ccfff2}button:focus-visible{outline:3px solid white;outline-offset:3px}
+#cancel{background:transparent;color:white}button:disabled{opacity:.6}main{flex:1;min-height:0}iframe{height:100%;width:100%;border:0;display:block} [hidden]{display:none}
+@media(max-width:620px){header{gap:6px 10px;font-size:12px}#state{order:3;flex-basis:100%}button{margin-left:auto}#version{font-size:12px}}
+dialog{border:0;border-radius:15px;max-width:min(400px,85vw);padding:24px;color:#173b44;box-shadow:0 12px 42px #082c3940}dialog::backdrop{background:#092c3e66}dialog h2{margin:0 0 16px;font-size:18px}dialog p{line-height:1.7}dialog footer{display:flex;justify-content:flex-end;gap:10px}#later{background:white}#pair{font:600 13px monospace;background:#eef6f6;padding:12px;border-radius:6px;overflow-wrap:anywhere}</style>
+<header><strong>隔离体验</strong><span id="version"></span><span id="state" role="status">正在连接原工作台…</span><button id="start" disabled>统一更新</button><button id="cancel" hidden>取消更新</button></header>
+<dialog id="confirm" aria-labelledby="question"><h2 id="question">更新本机隔离副本？</h2><p id="pair"></p><p>更新 8 个测试入口的版本登记，保留原配置和历史。当前面板空闲后自动切换，其余窗口逐个核验。</p><p>发现草稿或任务时会等待。两分钟后需重新确认，正式版不受影响。</p><footer><button id="later">暂不更新</button><button id="install">确认更新</button></footer></dialog>
+<main id="stage"></main><script type="module" src="./host.mjs"></script>
+</html>

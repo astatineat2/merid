@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "codex-dual-bridge": {
+      "command": "node",
+      "args": [
+        "<WARP_DIR>/hosts/mcp-server.mjs"
+      ]
+    }
+  }
+}

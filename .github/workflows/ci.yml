@@ -1,0 +1,36 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Reject drive-specific production paths
+        shell: bash
+        run: |
+          status=0
+          git grep -nIE '(^|[^[:alnum:]_])[[:alpha:]]:[/\\]' -- adapters config core hosts scripts mcp_config.json ':!**/dist/*' || status=$?
+          test "$status" -eq 1
+      - run: npm test
+      - run: npm ci --prefix hosts/mcp-app
+      - name: Verify public stamp and dist reproducibility
+        shell: bash
+        run: |
+          if node -e "const b=require('./core/build.json'); process.exit(b.channel==='public'?0:1)"; then
+            npm run stamp:public
+            npm run build:app
+            git diff --exit-code -- core/build.json hosts/mcp-app/dist/console.html hosts/web-console/dist/index.html
+          fi
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/core/*.test.mjs

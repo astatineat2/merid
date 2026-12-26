@@ -1,0 +1,11 @@
+{
+  "name": "codex-dual-bridge",
+  "displayName": "经纬 · WARP（多模协同编排工作台）",
+  "version": "1.0.0",
+  "description": "Platform-neutral multi-agent MCP orchestrator uniting Codex Channel A (app-server + worktrees), Codex Channel B (Windows desktop sessions), DSH headless, and Claude Code CLI under a shared reliability kernel.",
+  "suggestedPrompts": [
+    "Run a dry-run preview of the current multi-agent pipeline and check tool health",
+    "Dispatch a backend refactor to Codex Channel A in an isolated worktree and have DSH review it",
+    "List my Codex desktop sessions and hand off the active task with a 5-field handoff card"
+  ]
+}

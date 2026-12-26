@@ -1,0 +1,54 @@
+name: 安装与排障反馈 (Installation & Troubleshooting)
+description: 反馈安装向导、宿主注册、路径漂移、MCP 启动或运行环境问题
+title: "[安装/排障] "
+labels: ["triage", "installation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先阅读 [常见问题排查](docs/TROUBLESHOOTING.md) 与 [SECURITY.md](SECURITY.md)。
+        **安全提醒（严禁粘贴敏感信息）**：请务必脱敏后再提交，**切勿粘贴** API Key、登录令牌、带 Token 的 Web Console URL、真实对话记录、`.warp-bak-*` 备份文件或含个人用户名的完整路径。
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Node.js、Git 与 WARP 版本
+      description: 可运行 `node --version`、`git --version` 并在 `health` 中查看脱敏版本与发布通道
+      placeholder: "Node v24.x / Git 2.x / WARP v0.1.0 (public)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: hosts
+    attributes:
+      label: 已使用或待接入的宿主 / CLI
+      options:
+        - label: Claude Code
+        - label: Codex CLI (Channel A)
+        - label: Codex Desktop (Channel B, Windows 实验性)
+        - label: DSH
+        - label: Antigravity
+        - label: 独立 Web Console
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 脱敏后的诊断输出与复现步骤
+      description: 请附 `npm run doctor -- --offline` 与 `npm run setup -- --check` 的脱敏摘要（隐藏用户名、项目名与本机绝对路径），并说明复现步骤。
+    validations:
+      required: true
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: 隐私自查确认
+      options:
+        - label: 我已确认上述内容不含 API 密钥、Token URL、真实会话正文或未脱敏的私人路径
+          required: true

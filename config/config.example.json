@@ -1,0 +1,9 @@
+{
+  "projectBindings": [],
+  "stateHome": "~/.local/state/agent-orchestrator",
+  "codexChannelA": {},
+  "enableDesktopIpc": false,
+  "verifiedDesktopBuilds":[],
+  "verifiedDesktopBuildsNote":"Example placeholder only. Verify the installed desktop build locally before enabling overrides.",
+  "dshBin":"dsh", "codexBin":"codex"
+}

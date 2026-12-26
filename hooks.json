@@ -1,0 +1,12 @@
+{
+  "warp": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node scripts/collab-hook.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}
