@@ -59,7 +59,11 @@ async function ensureRootSafe(absRoot){
 export async function ensureSafeDir(rootDir,targetDir){
   const absRoot=resolve(rootDir), absTarget=resolve(targetDir);
   if(isLegacyHub(absRoot)||isLegacyHub(absTarget))throw Error('Protected legacy hub path');
-  const rel=relative(absRoot,absTarget);
+  let rel=relative(absRoot,absTarget);
+  if(rel.startsWith('..')||isAbsolute(rel)){
+    const existingRoot=await realpath(absRoot).catch(()=>null);
+    if(existingRoot)rel=relative(existingRoot,absTarget);
+  }
   if(rel.startsWith('..')||isAbsolute(rel))throw Error('Target directory escapes workspace root');
   const actualRoot=await ensureRootSafe(absRoot);
   let cur=actualRoot;

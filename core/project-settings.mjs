@@ -82,7 +82,14 @@ const bindings=config=>Array.isArray(config.projectBindings)?config.projectBindi
 export async function boundProject(config,repoPath){
   if(!localPath(repoPath))throw Error('需要已绑定宿主仓库的绝对路径');
   // 先按字符串与可信绑定匹配，命中后才访问绑定里的路径，不探测调用方给出的未授权路径
-  const b=bindings(config).find(b=>canonicalRepoKey(b.repoPath)===canonicalRepoKey(repoPath));
+  const want=canonicalRepoKey(repoPath);
+  let b=bindings(config).find(b=>canonicalRepoKey(b.repoPath)===want);
+  if(!b){
+    for(const item of bindings(config)){
+      const real=await realpath(item.repoPath).catch(()=>null);
+      if(real&&canonicalRepoKey(real)===want){b=item;break;}
+    }
+  }
   const key=b?await projectKey(b.repoPath,{strictGit:true}).catch(()=>null):null;
   if(key)return {...b,key};
   throw Error('仓库未在宿主配置中绑定');

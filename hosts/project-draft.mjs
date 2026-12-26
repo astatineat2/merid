@@ -1,6 +1,6 @@
 import {validateRecommendation} from './model-recommendation.mjs';
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {lstat,realpath} from 'node:fs/promises';
 import {createHash,randomUUID} from 'node:crypto';
 import {prepareDirectory,directoryIdentity} from '../core/native-project.mjs';
@@ -15,14 +15,25 @@ import {redactData} from '../core/redactor.mjs';
 // from a free-form path supplied by the console.
 const same=(a,b)=>canonicalRepoKey(a)===canonicalRepoKey(b);
 const digest=s=>createHash('sha256').update(s).digest('hex');
+async function noSymlinkDir(target){
+  let cur=resolve(target);
+  for(;;){
+    const st=await lstat(cur);
+    if(st.isSymbolicLink()||!st.isDirectory())return false;
+    const parent=dirname(cur);
+    if(parent===cur)return true;
+    cur=parent;
+  }
+}
 async function rootFor(rt,create){
   const configured=rt.config?.desktopProjectRoot;
   const root=configured??join(homedir(),'经纬项目');
   if(!localPath(root)||redactData(root)!==root)throw Error('需要本机的项目根目录');
   if(!create)return root;
   if(!configured)await prepareDirectory(homedir(),'经纬项目');
-  if(!(await lstat(root)).isDirectory()||!same(await realpath(root),root))throw Error('项目根目录不能是链接');
-  return root;
+  const real=await realpath(root);
+  if(!(await noSymlinkDir(root))||(process.platform!=='win32'&&!same(real,root)))throw Error('项目根目录不能是链接');
+  return real;
 }
 
 export async function projectDraft(rt,a){

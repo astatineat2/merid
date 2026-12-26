@@ -2,7 +2,7 @@ import test from 'node:test';
 import {ChildProcess} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
-import {copyFile,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from 'node:fs/promises';
+import {copyFile,mkdir,mkdtemp,readFile,realpath,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {PassThrough} from 'node:stream';
 import {join} from 'node:path';
@@ -18,7 +18,7 @@ const pass={passed:true,findings:[{severity:'P2',message:'补充示例'}]};
 const reject={passed:false,findings:[{severity:'P1',file:'功能.txt',message:'需要修复'},{severity:'P3',message:'补文档'}]};
 const feature='feature';
 async function fixture(t,{build,verdicts=[pass],testCode,rounds=3,withHook=true,workflow=false}={}){
-  const root=await mkdtemp(join(tmpdir(),'warp-pipeline-'));
+  const root=await realpath(await mkdtemp(join(tmpdir(),'warp-pipeline-')));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const repo=join(root,'repo'),configDir=join(root,'config'),stateHome=join(root,'state');
   await Promise.all([mkdir(repo),mkdir(configDir)]);

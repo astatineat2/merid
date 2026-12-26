@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access,mkdtempDisposable,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {access,mkdtempDisposable,mkdir,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -15,14 +15,15 @@ const commit=(repo,message)=>git(repo,'-c','user.name=测试','-c','user.email=t
 async function fixture(t){
   const dir=await mkdtempDisposable(join(tmpdir(),'warp-p3a-'));
   t.after(()=>rm(dir.path,{recursive:true,force:true,maxRetries:10,retryDelay:50}));
-  const repo=join(dir.path,'Repo'),other=join(dir.path,'Other');
+  const base=await realpath(dir.path);
+  const repo=join(base,'Repo'),other=join(base,'Other');
   await mkdir(repo);
   await git(repo,'init','-q','-b','main');
   await writeFile(join(repo,'base.txt'),'初始\n');
   await git(repo,'add','base.txt');await commit(repo,'初始');
-  await git(dir.path,'clone','-q','--',repo,other);
-  const tree=await createWorktree({repo,path:join(dir.path,'工作树'),branch:'feature'});
-  const configDir=join(dir.path,'config'),stateHome=join(dir.path,'state'),telemetryHome=join(dir.path,'desktop');
+  await git(base,'clone','-q','--',repo,other);
+  const tree=await createWorktree({repo,path:join(base,'工作树'),branch:'feature'});
+  const configDir=join(base,'config'),stateHome=join(base,'state'),telemetryHome=join(base,'desktop');
   await mkdir(join(telemetryHome,'.codex'),{recursive:true});
   await writeFile(join(telemetryHome,'.codex','.codex-global-state.json'),JSON.stringify({workspaceRoots:[repo,tree.path,other]}));
   const config={stateHome,telemetryHome,projectBindings:[{repoPath:repo}]};

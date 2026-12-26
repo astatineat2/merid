@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,rename,rm,stat,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,realpath,rename,rm,stat,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createMcpRuntime} from '../../hosts/mcp-server.mjs';
@@ -8,7 +8,7 @@ import {DesktopClient} from '../../adapters/codex-desktop-ipc/desktop-client.mjs
 import {consoleOperations} from '../../hosts/console-operations.mjs';
 
 async function fixture(t){
- const home=await mkdtemp(join(tmpdir(),'warp-draft-'));
+ const home=await realpath(await mkdtemp(join(tmpdir(),'warp-draft-')));
  t.after(()=>rm(home,{recursive:true,force:true,maxRetries:8}));
  const repoPath=join(home,'source'),root=join(home,'target');
  await mkdir(repoPath);await mkdir(root);

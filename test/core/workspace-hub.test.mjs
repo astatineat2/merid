@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access,mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
+import {access,mkdir,mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
 import {basename,join} from 'node:path';
 import {homedir,tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
@@ -21,7 +21,7 @@ import {parseCleanupArgs,runCleanup} from '../../scripts/cleanup.mjs';
 
 const exec=promisify(execFile),git=async(dir,...args)=>(await exec('git',['-C',dir,...args],{windowsHide:true})).stdout.trim();
 async function fixture(t){
-  const root=await mkdtemp(join(tmpdir(),'batch-e-'));t.after(()=>rm(root,{recursive:true,force:true,maxRetries:4}));
+  const root=await realpath(await mkdtemp(join(tmpdir(),'batch-e-')));t.after(()=>rm(root,{recursive:true,force:true,maxRetries:4}));
   const repo=join(root,'Repo A'),home=join(root,'state'),config={stateHome:home};
   await mkdir(repo);await git(repo,'init','-q');await git(repo,'config','user.name','fixture');await git(repo,'config','user.email','test@example.invalid');
   await git(repo,'config','core.hooksPath','.no-hooks');await git(repo,'config','commit.gpgsign','false');

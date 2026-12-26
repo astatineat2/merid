@@ -119,7 +119,7 @@ test('blind MCP rejects mixed IR and drops prompt and prior session; missing ori
   await file(p,agyPath,rows({type:'PLANNER_RESPONSE',content:'draft'}));await assert.rejects(rt.callTool('agent_orchestrate',args));assert.equal(calls.length,1);
 });
 test('MCP and app guard actions share state and persist suggested/accepted/dismissed stats',async t=>{
-  const p=await repo(t),home=await temp(t),rt=await createMcpRuntime({configDir:home,config:{stateHome:home,telemetryHome:home}}),call=(action,a={})=>rt.callTool('agent_orchestrate',{action,...a}),app=(action,a={})=>rt.callTool('app_console_action',{action,...a});
+  const p=await repo(t),home=await temp(t),rt=await createMcpRuntime({configDir:home,config:{stateHome:home,telemetryHome:home},adapters:{claude:{health:async()=>({available:true})}}}),call=(action,a={})=>rt.callTool('agent_orchestrate',{action,...a}),app=(action,a={})=>rt.callTool('app_console_action',{action,...a});
   await file(home,'connectivity.json',JSON.stringify({agents:{claude:{ok:true,checkedAt:Date.now()}}}));
   const advice=await call('collab_advice',{userText:'架构选型',conversationId:'s'});assert.equal(advice.recommend,'co_propose');assert.equal((await app('collab_advice_latest',{conversationId:'s'})).taskHash,advice.taskHash);
   await call('collab_advice',{conversationId:'s',decision:'w1'});await app('collab_dismiss',{conversationId:'s'});assert.equal((await app('collab_advice_latest',{conversationId:'s'})).dismissed,true);await app('collab_restore',{conversationId:'s'});
@@ -213,7 +213,8 @@ test('同一会话的过期路由不影响唯一仍有效的仓库路由',async 
   for(const repo of [a,b]){await mkdir(repo);await exec('git',['init','-q',repo]);}
   for(const [repoPath,ttlMs] of [[a,10],[b,100]])await recordExecutionRoute(home,{repoPath,conversationId,mode:'direct',now:1000,ttlMs});
   assert.equal(await readExecutionRoute(home,{conversationId,now:1005}),null);
-  assert.equal((await readExecutionRoute(home,{conversationId,now:1020}))?.repoPath?.toLowerCase(),b.toLowerCase());
+  const {realpath}=await import('node:fs/promises');
+  assert.equal((await readExecutionRoute(home,{conversationId,now:1020}))?.repoPath?.toLowerCase(),(await realpath(b)).toLowerCase());
 });
 
 test('execution route persists by Git top and conversation, expires, clears and advances batches',async t=>{

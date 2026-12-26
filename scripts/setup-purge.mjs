@@ -16,8 +16,13 @@ async function checked(path, directory = false, ancestor = false) {
   if (parent !== path && !await checked(parent,true,true)) return null;
   const st = await lstat(path,{bigint:true}).catch(e => { if (e.code === 'ENOENT') return null; throw e; });
   if (!st) return null;
-  if (!(directory ? st.isDirectory() : st.isFile() && st.nlink === 1n) || (!ancestor && !samePath(path,await realpath(path)))) {
+  if (!(directory ? st.isDirectory() : st.isFile() && st.nlink === 1n)) {
     throw Error(`清理拒绝访问链接或非预期类型：${path}`);
+  }
+  if (!ancestor) {
+    const real = await realpath(path);
+    const aliasOk = samePath(path,real) || (process.platform === 'win32' && identity(st) === identity(await lstat(real,{bigint:true})));
+    if (!aliasOk) throw Error(`清理拒绝访问链接或非预期类型：${path}`);
   }
   return st;
 }

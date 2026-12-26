@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,realpath,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DesktopAdapter} from '../../adapters/codex-desktop-ipc/index.mjs';
@@ -12,7 +12,7 @@ const relay=rt=>(action,args={})=>rt.callTool('codex_desktop',{action,...args});
 const jsonRpc=(rt,method,params)=>handleJsonRpc(rt,{jsonrpc:'2.0',id:1,method,params});
 
 async function fixture(t,{trustLevel='L2',visibility='desktop',folder=false}={}){
-  const home=await mkdtemp(join(tmpdir(),'warp-relay-'));
+  const home=await realpath(await mkdtemp(join(tmpdir(),'warp-relay-')));
   t.after(()=>rm(home,{recursive:true,force:true,maxRetries:10,retryDelay:30}));
   const repoPath=join(home,'repo'),otherRepo=join(home,'other');
   await Promise.all([repoPath,otherRepo].map(async dir=>{await mkdir(dir);if(!folder)await worktreeGit(dir,['init','-q']);}));

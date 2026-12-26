@@ -13,7 +13,7 @@ const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const digest=s=>createHash('sha256').update(s.replace(/\r\n/g,'\n').trim()).digest('hex');
 const trustedPath=s=>{
   const val=s.replaceAll('\\','/');
-  if(!/^[\p{L}\p{N}_. :/()+-]+$/u.test(val))throw Error('无法安全创建 Claude 会话回执');
+  if(!/^[\p{L}\p{N}_. :/()+~-]+$/u.test(val))throw Error('无法安全创建 Claude 会话回执');
   return val;
 };
 // 用「程序 + 参数」形式直接启动，不经过 shell。整行命令在 Claude 选用 PowerShell 时会语法报错，回执写不出来。
