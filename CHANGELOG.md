@@ -2,6 +2,16 @@
 
 本文件记录经纬 · WARP 公开版本的显著变更。
 
+## [0.1.1] - 2026-12-27
+
+公开仓体验与 CI 维护小版本。
+
+### 改进
+
+- **README 真实脱敏截图**：新增 2 张工作台脱敏实拍图（[流程彩排与岗位分工](docs/assets/workbench-dry-run.png) 与 [工具健康与当前运行环境自省](docs/assets/workbench-runtime-health.png)），默认开启「隐藏本机路径」且零隐私信息。
+- **GitHub Actions 升级至 Node 24 原生 Action**：将 `.github/workflows/ci.yml` 中的 `actions/checkout` 与 `actions/setup-node` 升级至 `v6`（`node24`），消除 Node 20 运行时弃用提示。
+- **公开构建戳版本自动对齐**：`scripts/stamp-public.mjs` 未显式传版本号时默认读取 `package.json` 的 `version`，保证 `npm run stamp:public` 与导出脚本自动一致。
+
 ## [0.1.0] - 2026-12-26
 
 首个开源公开预览版（Public Preview），采用 Apache-2.0 协议发布。

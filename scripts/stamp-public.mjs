@@ -5,8 +5,16 @@ import {pathToFileURL} from 'node:url';
 import {atomicJson} from '../core/task-store.mjs';
 
 const excluded=new Set(['dist','node_modules','.git','.warp-export']);
-export async function publicStamp(root,version='0.1.0'){
-  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Expected a numeric release version');
+async function defaultVersion(root){
+  try{
+    const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
+    if(typeof pkg.version==='string'&&/^\d+\.\d+\.\d+$/.test(pkg.version))return pkg.version;
+  }catch{}
+  return '0.1.0';
+}
+export async function publicStamp(root,version){
+  const resolvedVersion=version??await defaultVersion(root);
+  if(!/^\d+\.\d+\.\d+$/.test(resolvedVersion))throw Error('Expected a numeric release version');
   const files=[];
   async function visit(dir){
     for(const entry of await readdir(join(root,dir),{withFileTypes:true})){
@@ -25,7 +33,7 @@ export async function publicStamp(root,version='0.1.0'){
     const data=bytes.includes(0)?bytes:bytes.toString('utf8').replace(/\r\n/g,'\n');
     hash.update(path+'\0').update(createHash('sha256').update(data).digest());
   }
-  return {version,channel:'public',build:hash.digest('hex')};
+  return {version:resolvedVersion,channel:'public',build:hash.digest('hex')};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const root=resolve(import.meta.dirname,'..');
