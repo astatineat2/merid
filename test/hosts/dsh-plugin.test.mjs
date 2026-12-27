@@ -72,6 +72,7 @@ test('drawer validates before navigation, ignores late results after close and o
   const el=tag=>elements.find(e=>e.tag===tag), frame=el('iframe'), panel=el('section'), status=el('p');
   const button=elements.find(e=>e.textContent==='独立窗口'), url='http://127.0.0.1:8765/?code=abc';
   assert.equal(ui.container.id,'warp-dsh-float'); assert.equal(panel.hidden,true); assert.deepEqual(calls,[]);
+  assert.ok(elements.some(element=>element.textContent==='经纬 · Merid'));
   assert.equal(frame.attrs.sandbox,'allow-scripts allow-same-origin allow-forms');
   let opened=ui.open(); respond('http://evil.test/'); await opened;
   assert.equal(frame.src,undefined); assert.match(status.textContent,/独立窗口/); assert.ok(!button.disabled);

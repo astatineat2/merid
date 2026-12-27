@@ -10,7 +10,7 @@ import {diff_stat} from '../core/worktree.mjs';
 import {redact,redactData} from '../core/redactor.mjs';
 import {recordRecentWorktree} from '../core/workspace-conversations.mjs';
 
-export const resource = {uri:'ui://codex-dual-bridge/console.html',name:'经纬 · WARP',
+export const resource = {uri:'ui://codex-dual-bridge/console.html',name:'经纬 · Merid',
   mimeType:'text/html;profile=mcp-app',_meta:{ui:{prefersBorder:false,permissions:{clipboardWrite:{}}}}};
 export const consoleTabs=['pipeline','prompts','monitor','usage'];
 const actions=['desktop_control','workflow_notices','workflow_notice_update','project_list','failover_status','failover_restore_primary','failover_decide','workflow_run','workflow_run_poll','workflow_run_list','workflow_run_get','model_performance','model_catalog','model_diagnostics','model_provider_import','model_probe','save_custom_model','connectivity_probe','collab_advice_latest','collab_dismiss','collab_restore','collab_lexicon_get','collab_lexicon_update','collab_lexicon_reset','git_hook_status','install_git_hook','route_check','update_workflow','workflow_dry_run','update_pipeline','dry_run','prompt_preview','prompt_save','prompt_reset','handoff_publish','handoff_claim','handoff_complete','handoff_ai_draft','recent_worktrees','recent_conversations','cancel_job','read_diff','history_query','usage_query','budget_snapshot','budget_configure','budget_reconcile','subscription_list','subscription_save','subscription_update','subscription_refresh','subscription_finish'];
@@ -20,9 +20,9 @@ export const probeModelsSchema=schema(Object.fromEntries(EXTERNAL_AGENTS.map(age
 export const probeEffortsSchema=schema(Object.fromEntries(EXTERNAL_AGENTS.map(agent=>[agent,EFFORT_SCHEMA])));
 const appOnly={ui:{visibility:['app']}};
 export const consoleTools=[
-  {name:'open_console',title:'经纬',description:'打开「经纬 · WARP」多模协同编排工作台。',
+  {name:'open_console',title:'经纬',description:'打开「经纬 · Merid」多模协同编排工作台。',
     inputSchema:schema({tab:{type:'string',enum:consoleTabs},worktreePath}),_meta:{ui:{resourceUri:resource.uri},
-      'openai/ui':{resourceUri:resource.uri,title:'经纬 · WARP',prefersBorder:false},
+      'openai/ui':{resourceUri:resource.uri,title:'经纬 · Merid',prefersBorder:false},
       'com.google.antigravity/ui':{entrypoints:['aux_pane','global'].map(type=>({type,title:'经纬'}))}}},
   {name:'app_console_state',description:'读取工作台快照。',inputSchema:schema({worktreePath,repoPath:string}),_meta:appOnly},
   {name:'app_console_action',description:'执行指定的工作台操作。',_meta:appOnly,inputSchema:schema({action:{type:'string',enum:actions},

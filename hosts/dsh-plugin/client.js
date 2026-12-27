@@ -9,7 +9,7 @@
     var doc = (opts && opts.doc) || document, root = (opts && opts.root) || doc.body;
     var launchUrl = (opts && opts.launchUrl) || '/warp-console/launch', fetchImpl = (opts && opts.fetchImpl) || fetch, openExternal = opts && opts.openExternal;
     var el = function (tag, text) { var n = doc.createElement(tag); if (text) n.textContent = text; if (tag === 'button') n.type = 'button'; return n; };
-    var title = '经纬 · WARP', container = el('div'), capsule = el('button', title), panel = el('section');
+    var title = '经纬 · Merid', container = el('div'), capsule = el('button', title), panel = el('section');
     var header = el('header'), separate = el('button', '独立窗口'), hide = el('button', '收起'), status = el('p'), frame = el('iframe');
     container.id = 'warp-dsh-float';
     Object.assign(container.style, { position: 'fixed', top: '56px', right: '16px', zIndex: '2147483646', textAlign: 'right', WebkitAppRegion:'no-drag' });
@@ -36,7 +36,7 @@
     panel.hidden = frame.hidden = true;
     var desktop = Boolean(doc.defaultView && doc.defaultView.location && doc.defaultView.location.protocol === 'dsh-app:');
     var busy = false;
-    var generation = 0, mounted = true, failed = '无法启动本机控制台。请重试“独立窗口”，或从 WARP 打开工作台。';
+    var generation = 0, mounted = true, failed = '无法启动本机控制台。请重试“独立窗口”，或从 Merid 打开工作台。';
     async function freshLaunch() {
       var options = {method:'POST', headers:{'X-Warp-Dsh-Client':desktop ? 'desktop' : '1'}};
       if (opts && opts.canOpen && typeof AbortSignal.timeout === 'function') options.signal = AbortSignal.timeout(15000);
@@ -161,13 +161,13 @@
           sidebar.openContent(kind,{}, {key:'workbench',destination:'sidebar'});
         } catch (_) { publish('error','右侧栏尚未就绪，点击重新检测'); }
       }
-      return h('button', {type:'button',ref:ref,'data-warp-composer':warpVersion,'aria-label':'经纬 · WARP，'+s.hint,
+      return h('button', {type:'button',ref:ref,'data-warp-composer':warpVersion,'aria-label':'经纬 · Merid，'+s.hint,
         title:s.hint,onClick:show, onMouseDown:function (e) { e.preventDefault(); },
         style:{display:'inline-flex',alignItems:'center',gap:6,padding:'0 9px',height:26,flex:'none',
           borderRadius:16,border:'1px solid color-mix(in srgb, currentColor 16%, transparent)',
           color:'inherit',background:'color-mix(in srgb, #3579ee 4%, transparent)',fontSize:12,whiteSpace:'nowrap',cursor:'pointer'}},
         h('span',{'aria-hidden':true,style:{height:6,width:6,borderRadius:'50%',background:s.phase==='ready'?'#3579ee':s.phase==='error'?'#d48516':'#929baa'}}),
-        compact[0] ? '经纬' : '经纬 · WARP');
+        compact[0] ? '经纬' : '经纬 · Merid');
     }
     function Workbench() {
       var pair = React.useState(null), result = pair[0], update = pair[1];
@@ -256,7 +256,7 @@
       }
       var compact = window.innerWidth < 760 || (row && row.clientWidth < 480);
       slot.style.width = compact ? '69px' : '124px';
-      var caption = compact ? '经纬' : '经纬 · WARP';
+      var caption = compact ? '经纬' : '经纬 · Merid';
       if (ui.label.textContent !== caption) ui.label.textContent = caption;
       var r = slot.getBoundingClientRect();
       var header = document.querySelector('[data-conversation-header-leading]')?.parentElement;
@@ -279,7 +279,7 @@
       ui.container.setAttribute('data-warp-state', next);
       ui.dot.style.background = next === 'ready' ? '#3579ee' : next === 'checking' ? '#8d9bb3' : '#d48516';
       ui.button.title = message || (next === 'ready' ? '打开经纬工作台' : '正在检测经纬连接');
-      ui.button.setAttribute('aria-label', '经纬 · WARP，' + ui.button.title);
+      ui.button.setAttribute('aria-label', '经纬 · Merid，' + ui.button.title);
       ui.retry.hidden = next !== 'error';
       ui.separate.hidden = ui.desktop || next !== 'ready';
       if (!ui.panel.hidden && ui.frame.hidden) ui.status.textContent = ui.button.title;

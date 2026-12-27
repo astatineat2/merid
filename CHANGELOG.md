@@ -1,6 +1,17 @@
 # Changelog
 
-本文件记录经纬 · WARP 公开版本的显著变更。
+本文件记录经纬 · Merid（原经纬 · WARP）公开版本的显著变更。
+
+## [0.2.0] - 2026-12-28
+
+正式更名为 **经纬 · Merid**，新增安全可控的交互式一键更新器与安装向导原生界面引导。
+
+### 新增与改进
+
+- **品牌更名 `经纬 · Merid` 与零破坏双兼容**：对外文档、工作台（MCP App 侧边栏、Web 控制台、DSH 浮窗）与宿主提示统一更名为 `经纬 · Merid`；配置目录支持 `MERID_CONFIG_DIR` 优先并向后兼容 `WARP_CONFIG_DIR`（子进程双写防劫持）；Claude Code 新增 `/merid` 主命令并保留 `/warp` 兼容别名；底层协议标识、DPAPI 盐、工作区路径与旧 WARP 迁移路径保持完全兼容。
+- **安全交互式一键更新（`npm run update`）**：支持 `--check` 严格只读检查、`--yes`、`--json` 与 `0/1/2` 分层退出码；仅追踪官方仓库正式 Release Tag（`vX.Y.Z`），自动映射旧 `astatineat2/warp` 地址，联网前拒绝受管安装与非 `public` 通道，更新前自动备份配置目录、禁钩子快进切换，并由全新 Node 进程运行 `setup --check --json` 校验，校验崩溃时支持安全 `reset --keep` 回滚。
+- **安装向导升级**：`npm run setup -- --check --json` 新增 `0`（干净）/ `1`（漂移）/ `2`（配置或检查错误）分层退出码并校验 `config.json`；新增独立 Antigravity 环境探测；交互安装新增可选原生界面第二步引导（`dsh-float` 浮窗与 `antigravity` 侧边栏，默认 `N`）；`dsh-float` 遇空格路径改为非阻断 `blocked` 状态并加固 `realpath` 归属校验。
+- **README 升级与 `v0.2.0` 脱敏新截图**：新增「发给你的 AI 帮你装」安全提示词入口、三种界面形态对比、完整改名消歧与两张 `v0.2.0` 脱敏实拍截图。
 
 ## [0.1.1] - 2026-12-27
 

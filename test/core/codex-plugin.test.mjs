@@ -15,7 +15,7 @@ test('open_console advertises the same resource without changing either existing
   assert.equal(resource.uri, uri);
   assert.deepEqual(meta.ui, {resourceUri:uri});
   assert.deepEqual(meta['com.google.antigravity/ui'], {entrypoints:[{type:'aux_pane',title:'经纬'}, {type:'global',title:'经纬'}]});
-  assert.deepEqual(meta['openai/ui'], {resourceUri:uri, title:'经纬 · WARP', prefersBorder:false});
+  assert.deepEqual(meta['openai/ui'], {resourceUri:uri, title:'经纬 · Merid', prefersBorder:false});
 });
 
 test('official .codex-plugin manifest uses ./.mcp.json and ./skills/ paths', () => {
@@ -26,6 +26,7 @@ test('official .codex-plugin manifest uses ./.mcp.json and ./skills/ paths', () 
     mcpConfig:`${pluginDir}/.mcp.json`, skillsDir, skillFile:`${skillsDir}/${id}/SKILL.md`
   });
   const manifest = buildCodexPluginManifest();
+  assert.equal(manifest.interface.displayName, '经纬 · Merid');
   assert.equal(manifest.name, id);
   assert.equal(manifest.mcpServers, './.mcp.json');
   assert.equal(manifest.skills, './skills/');

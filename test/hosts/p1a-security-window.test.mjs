@@ -138,11 +138,11 @@ test('Claude command installs into the selected Claude directory and is removed 
   const homeDir=await mkdtemp(join(tmpdir(),'warp-command-')); t.after(()=>rm(homeDir,{recursive:true,force:true,maxRetries:10,retryDelay:50}));
   const opts={hosts:'claude',homeDir,claudeDir:join(homeDir,'custom'),locate:async()=>({available:false})};
   const step=async uninstall=>(await planHostSetup({...opts,uninstall})).filter(s=>s.component==='command');
-  const install=await step(false); assert.equal(install.length,1);
-  assert.equal(join(install[0].target),join(opts.claudeDir,'commands','warp.md'));
+  const install=await step(false); assert.equal(install.length,2);
+  assert.deepEqual(install.map(item=>join(item.target)).sort(),['merid.md','warp.md'].map(name=>join(opts.claudeDir,'commands',name)));
   await applyHostSetup(install,{dryRun:false}); assert.match(await readFile(install[0].target,'utf8'),/mcp__codex-dual-bridge__open_console/);
   assert.equal((await step(false))[0].status,'skip');
   const command=await readFile(install[0].target,'utf8'); await writeFile(install[0].target,'my command');
-  assert.equal((await step(true))[0].status,'conflict'); await writeFile(install[0].target,command);
+  assert.equal((await step(true))[0].status,'skip'); await writeFile(install[0].target,command);
   await applyHostSetup(await step(true),{dryRun:false}); await assert.rejects(readFile(install[0].target),{code:'ENOENT'});
 });

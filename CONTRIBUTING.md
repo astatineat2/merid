@@ -1,6 +1,6 @@
-# Contributing to 经纬 · WARP
+# Contributing to 经纬 · Merid
 
-感谢你关注并参与经纬 · WARP（`codex-dual-bridge`）的开源共建。提交代码或 Issue 前，请先阅读以下开发与安全规范。
+感谢你关注并参与经纬 · Merid（`codex-dual-bridge`）的开源共建。提交代码或 Issue 前，请先阅读以下开发与安全规范。
 
 ## 开发环境
 
@@ -11,7 +11,7 @@
 npm ci --prefix hosts/mcp-app
 ```
 
-- 修改任何源码或前端面板后，提交 PR 前请依次执行：
+- 在公开仓库中修改任何源码、文档或前端面板后，提交 PR 前请依次执行：
 
 ```sh
 npm run stamp:public

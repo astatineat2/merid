@@ -28,7 +28,7 @@ export function buildCodexPluginManifest({version = '1.0.0'} = {}) {
     mcpServers: './.mcp.json',
     skills: './skills/',
     interface: {
-      displayName: '经纬 · WARP',
+      displayName: '经纬 · Merid',
       shortDescription: '多模型协同编排工作台',
       category: 'Developer Tools',
     },

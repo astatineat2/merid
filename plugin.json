@@ -1,6 +1,6 @@
 {
   "name": "codex-dual-bridge",
-  "displayName": "经纬 · WARP（多模协同编排工作台）",
+  "displayName": "经纬 · Merid（多模协同编排工作台）",
   "version": "1.0.0",
   "description": "Platform-neutral multi-agent MCP orchestrator uniting Codex Channel A (app-server + worktrees), Codex Channel B (Windows desktop sessions), DSH headless, and Claude Code CLI under a shared reliability kernel.",
   "suggestedPrompts": [

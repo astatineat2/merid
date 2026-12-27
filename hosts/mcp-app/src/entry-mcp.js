@@ -3,7 +3,7 @@ import {boot} from './app.js';
 import {limitRequests} from './limit.js';
 import {copyChatCommand} from './ui.js';
 
-const app=new App({name:'经纬 · WARP',version:'1.0.0'});
+const app=new App({name:'经纬 · Merid',version:'1.0.0'});
 async function call(name,args){
   const r=await app.callServerTool({name,arguments:args});
   if(r.isError)throw Error(r.structuredContent?.error??r.content?.[0]?.text??'面板请求失败');

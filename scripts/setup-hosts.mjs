@@ -32,7 +32,7 @@ export async function setupHosts(argv, context = {}) {
   // nextContent may contain unrelated secrets in host config; never print it.
   const summary = plan.map(({nextContent,env,...step}) => step);
   if (json) return JSON.stringify({dryRun:!apply,plan:summary},null,2);
-  return [apply ? '已执行可自动处理的变更；manual 项需手动处理。' : '当前为预览模式，加 --apply 才会真正执行。',
+  return [apply ? '已执行可自动处理的变更；manual 项需手动处理，blocked 项已跳过。' : '当前为预览模式，加 --apply 才会真正执行。',
     ...summary.map(s => `[${s.status}] ${s.host}/${s.component}：${s.detail}\n  ${s.target}`)].join('\n');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

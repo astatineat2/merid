@@ -598,7 +598,7 @@ export function boot(transport){
       capabilities=new Set(s.capabilities);
       const changed=next!==repoPath;
       reviewTrial=s.reviewTrial;
-      if(reviewTrial)document.querySelector('.hd-sub').textContent=reviewTrial.demo?'经纬 · WARP · 演示项目，任务与独审均为模拟':'经纬 · WARP · 隔离配置，复测和审查可调用真实模型';
+      if(reviewTrial)document.querySelector('.hd-sub').textContent=reviewTrial.demo?'经纬 · Merid · 演示项目，任务与独审均为模拟':'经纬 · Merid · 隔离配置，复测和审查可调用真实模型';
       $('quickReview').hidden=!can('quick_review');
       if(changed||!can('quick_review'))reviewPanel.reset();
       if(changed){

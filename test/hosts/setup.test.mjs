@@ -68,7 +68,7 @@ test('交互回车只选择已检出宿主，安装后显示对应口令',async 
   assert.equal(result.code,0);
   assert.match(result.output,/已检出.*claude/);
   assert.doesNotMatch(result.output,/codex\/mcp|dsh\/mcp/);
-  assert.match(result.output,/Claude Code.*\/warp/);
+  assert.match(result.output,/Claude Code：\/merid（兼容 \/warp）或调用 open_console/);
   assert.match(result.output,/npm run setup -- --uninstall/);
 });
 
@@ -161,6 +161,7 @@ test('交互留空采用默认宿主，输入结束不会视为同意', async t 
   const f = await fixture(t);
   const result = await f.run([], {tty:true, reply(line, input) {
     if (line.startsWith('请选择宿主')) input.write('\n');
+    if (line.startsWith('是否安装')) input.write('\n');
     if (line.startsWith('确认执行')) input.end();
   }});
   assert.match(result.output, /claude\/mcp[\s\S]*codex\/mcp/);
@@ -232,6 +233,20 @@ test('卸载仅包含有记录的宿主，识别未链接的浮窗并保留无�
   await assert.rejects(text(join(f.homeDir, `.gemini/config/plugins/${name}`, skill)), {code:'ENOENT'});
   assert.deepEqual(JSON.parse(await text(f.dsh)).servers, [{name:'other'}]);
   assert.equal(await text(config), '{}');
+});
+
+test('卸载保留自建 Claude 命令，不阻断其他宿主或留下虚假注册',async t=>{
+  const data=await fixture(t);
+  assert.equal((await data.run(['--host','claude,antigravity','--yes'])).code,0);
+  const commands=join(data.homeDir,'.claude/commands');
+  await put(join(commands,'merid.md'),'my command');
+  const result=await data.run(['--uninstall','--yes']);
+  assert.equal(result.code,0,result.output);
+  assert.equal(await text(join(commands,'merid.md')),'my command');
+  await assert.rejects(text(join(commands,'warp.md')),{code:'ENOENT'});
+  await assert.rejects(text(join(data.homeDir,`.gemini/config/plugins/${name}/plugin.json`)),{code:'ENOENT'});
+  const checked=await data.run(['--check']);
+  assert.equal(checked.code,0,checked.output);
 });
 
 test('仅有浮窗登记残留时提示手动处理，不误报已卸载', async t => {
@@ -460,4 +475,75 @@ test('用户并存的其他 Hook 不会被误报为漂移', async t => {
   await put(hooks, data);
   const reports = await inspectHostRegistrations(f.context);
   assert.equal(reports.antigravity.drifted, false);
+});
+
+test('离线 JSON 检查区分漂移和配置错误，不输出配置原文', async t => {
+  const data = await fixture(t), configDir = join(data.root,'external');
+  async function check(code, status) {
+    const result = await data.run(['--check','--json'],{options:{configDir,invoke:()=>assert.fail()}});
+    const report = JSON.parse(result.output);
+    assert.deepEqual([result.code,report.exitCode,report.status],[code,code,status]);
+    assert.ok(report.reports.claude);
+    assert.doesNotMatch(result.output,/private-value/);
+    return report;
+  }
+  assert.equal((await check(0,'clean')).configValid,true);
+  await put(data.installedSkill,'old');
+  assert.deepEqual((await check(1,'drift')).driftHosts,['claude']);
+  await put(join(configDir,'config.json'),'{private-value');
+  const bad = await check(2,'error');
+  assert.equal(bad.configValid,false);
+  assert.ok(bad.configError);
+  await put(join(configDir,'config.json'),{});
+  const codex = (await check(1,'drift')).reports.codex;
+  await put(codex.targetPaths.plugin,'{private-value');
+  assert.ok((await check(2,'error')).reports.codex.error);
+  await rm(codex.targetPaths.plugin);
+  await put(join(data.homeDir,'.claude.json'),'{private-value');
+  assert.ok((await check(2,'error')).errors.length);
+  assert.equal((await data.run(['--check'])).code,2);
+  assert.deepEqual(data.calls,[]);
+});
+
+for (const answer of ['', 'y', undefined]) test('原生界面第二步：'+(answer ?? 'EOF'),async t=>{
+  const data = await fixture(t);
+  await put(data.dsh,{servers:[]});
+  const result = await data.run([],{tty:true,reply(line,input){
+    if (line.startsWith('请选择宿主')) input.write('dsh\n');
+    if (line.startsWith('是否安装')) answer === undefined ? input.end() : input.write(answer+'\n');
+    if (line.startsWith('确认执行')) input.write('y\n');
+  }});
+  assert.equal(result.code,0,result.output);
+  assert.match(result.output,/是否安装 DSH 浮窗抽屉/);
+  if (answer === undefined) {
+    assert.doesNotMatch(result.output,/确认执行/);
+    assert.deepEqual(JSON.parse(await text(data.dsh)),{servers:[]});
+    return;
+  }
+  assert.match(result.output,/是否安装 Antigravity 原生侧边栏/);
+  assert.equal(result.output.includes('antigravity/plugin'),answer==='y');
+  assert.equal(result.output.includes('dsh-float/web'),answer==='y');
+  assert.equal((result.output.match(/确认执行/g)??[]).length,1);
+  assert.equal(JSON.parse(await text(data.dsh)).servers.length,1);
+  const explicit = await data.run(['--host','dsh','--yes'],{tty:true});
+  assert.doesNotMatch(explicit.output,/是否安装|antigravity\/|dsh-float\//);
+});
+
+test('包含内置工具名的 Claude 自定义命令不算内容漂移', async t=>{
+  const data = await fixture(t);
+  assert.equal((await data.run(['--host','claude','--yes'])).code,0);
+  for (const command of ['merid','warp']) await put(join(data.homeDir,'.claude/commands',command+'.md'),'custom codex-dual-bridge');
+  assert.equal((await data.run(['--check'])).code,0);
+});
+
+test('向导跳过含空格的浮窗路径，继续写入其他已选宿主',async t=>{
+  const data=await fixture(t), repoRoot=join(data.root,'repo with spaces');
+  await rename(data.repoRoot,repoRoot);
+  await put(data.float,{});
+  await put(data.dsh,{servers:[]});
+  const result=await data.run(['--host','dsh,dsh-float','--yes'],{options:{repoRoot}});
+  assert.equal(result.code,0,result.output);
+  assert.match(result.output,/已跳过（受限）.*npm run console/);
+  assert.equal(JSON.parse(await text(data.dsh)).servers.length,1);
+  assert.deepEqual(data.calls,[]);
 });

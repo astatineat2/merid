@@ -28,7 +28,7 @@ test('MCP advertises a local reloadable UI resource and both native entrypoints'
   const {rpc,home}=await setup(t);
   assert.deepEqual((await rpc('initialize')).result.capabilities.resources,{});
   const [r]=(await rpc('resources/list')).result.resources;
-  assert.deepEqual([r.uri,r.name,r.mimeType,r._meta.ui.prefersBorder],[uri,'经纬 · WARP',mime,false]);
+  assert.deepEqual([r.uri,r.name,r.mimeType,r._meta.ui.prefersBorder],[uri,'经纬 · Merid',mime,false]);
   const read=async()=>(await rpc('resources/read',{uri})).result.contents[0]; const html=await read();
   assert.equal(html.uri,uri); assert.equal(html.mimeType,mime);assert.equal(html._meta.ui.prefersBorder,false);
   assert.ok(Buffer.byteLength(html.text)<2**20);assert.match(html.text,/Prompt 实验室/); assert.doesNotMatch(html.text,/<(?:script|link)\b[^>]*\s(?:src|href)=/i);

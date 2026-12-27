@@ -12,7 +12,7 @@ import {startWorkflowRun} from '../../core/workflow-run.mjs';
 import {ClaudeAdapter} from '../../adapters/claude-cli.mjs';
 import {DshAdapter} from '../../adapters/dsh-headless.mjs';
 import {AgyAdapter} from '../../adapters/agy-cli.mjs';
-import {capture} from '../../adapters/adapter-contract.mjs';
+import {capture,configDirEnv} from '../../adapters/adapter-contract.mjs';
 import {RpcClient} from '../../adapters/codex-app-server/rpc-client.mjs';
 
 const hook = resolve(import.meta.dirname, '../../scripts/collab-hook.mjs');
@@ -28,7 +28,7 @@ async function fixture(t,verified=true) {
     await writeFile(join(home,'connectivity.json'),JSON.stringify({agents:{claude:probe,dsh:probe,codex:probe}}));
   }
   await writeFile(join(dir,'config.json'), JSON.stringify({stateHome:home}));
-  const env = {...process.env, WARP_CONFIG_DIR:dir, WARP_WORKER:'0'};
+  const env = {...configDirEnv(dir), WARP_WORKER:'0'};
   function invoke(args, input) {
     const payload = typeof input === 'string' ? input : JSON.stringify(input);
     // A host may supply a file as stdin. Avoid a Windows pipe-writer EOF race
@@ -152,7 +152,7 @@ test('direct core returns tagged text for advice, route and reminder, but no env
 test('core worker guard is independent of CLI and never touches configuration or state', async t => {
   const {dir} = await fixture(t,false);
   const {computeHookAdvice} = await import('../../core/collab-hook-core.mjs');
-  const result = await computeHookAdvice({env:{WARP_WORKER:'1',get WARP_CONFIG_DIR(){assert.fail('read config dir')}},conversationId:'x',userText:prompt});
+  const result = await computeHookAdvice({env:{WARP_WORKER:'1',get MERID_CONFIG_DIR(){assert.fail('read Merid config dir')},get WARP_CONFIG_DIR(){assert.fail('read config dir')}},conversationId:'x',userText:prompt});
   assert.deepEqual(result,{silent:true}); assert.deepEqual(await readdir(dir),['config.json']);
 });
 

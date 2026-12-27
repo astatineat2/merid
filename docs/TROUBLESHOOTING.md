@@ -1,6 +1,6 @@
-# 经纬 · WARP 常见问题排查
+# 经纬 · Merid 常见问题排查
 
-先在安装目录运行 `npm run doctor -- --offline` 和 `npm run setup -- --check`。前者检查本地环境，后者核对注册及可比对的文件副本。两者都不需要模型推理。提交问题时只附脱敏后的版本、平台和复现步骤，不附真实会话、完整路径、配置文件或启动链接。
+先在安装目录运行 `npm run doctor -- --offline` 和 `npm run setup -- --check`（支持 `--json` 输出，退出码 `0` 正常、`1` 漂移、`2` 配置或检查错误）。前者检查本地环境，后者核对注册、配置 JSON 及可比对的文件副本。两者都不需要模型推理；如需联网检查新版本请运行 `npm run update -- --check`。提交问题时只附脱敏后的版本、平台和复现步骤，不附真实会话、完整路径、配置文件或启动链接。
 
 ## Node 或 Git 不满足要求
 
@@ -10,19 +10,19 @@
 
 - 在启动宿主的环境逐一检查 `claude --version`、`codex --version`、`dsh --version`，只需处理要使用的工具。确认对应账号已在原工具中登录。Codex 通道 A 还需要 `codex app-server --help` 可用。
 - DSH 的 MCP 注册与无界面执行是两件事。缺管理器时先核实第三方插件来源，再按宿主运行 `dsh plugin --profile desktop add @wingsky-1/dsh-mcp-manager`（Web 改为 `--profile web`），然后重新预览 `npm run setup -- --host dsh`。无界面执行另查 `dsh --profile headless --help`。
-- `dsh-float` 不在 `all` 内。先初始化相应配置，再退出 DSH 后安装。桌面配置需要 DSH Desktop 自带的启动器；仓库路径有空格或特殊字符时不要强行拼接命令。
+- `dsh-float` 不在 `all` 内。先初始化相应配置，再退出 DSH 后安装。桌面配置需要 DSH Desktop 自带的启动器；仓库路径有空格或特殊字符时会被标为 `blocked` 跳过（不阻断其他宿主），请改用 `npm run console` 独立工作台或移至无空格路径。
 - 如果 MCP 能调用但宿主没有内嵌面板，先试 `npm run console`。若 Codex 只有本地插件源码包，不能据此判断已在 marketplace 安装或启用。
 
 ## 路径漂移与受管安装
 
-1. 在出现问题的宿主调用 `agent_orchestrate(action="health")`，对照「工具健康 → 当前运行环境与目录」与 `<stateHome>/installation.json`。默认状态目录是 `~/.local/state/agent-orchestrator`。核对 `WARP_CONFIG_DIR`、安装模式及版本，不要在业务项目中另装一份。
+1. 在出现问题的宿主调用 `agent_orchestrate(action="health")`，对照「工具健康 → 当前运行环境与目录」与 `<stateHome>/installation.json`。默认状态目录是 `~/.local/state/agent-orchestrator`。核对 `MERID_CONFIG_DIR`（兼容 `WARP_CONFIG_DIR`）、安装模式及版本，不要在业务项目中另装一份。
 2. 用 `npm run setup -- --host claude,codex` 等命令预览实际要迁移的宿主。失效旧路径可统一迁移；确认旧目录不是暂时离线的磁盘。写入前已有文件会保留 `.warp-bak-*` 备份，备份可能含敏感信息。
 3. 遇到受管运行区或仍有效的独立安装，默认取消。确需切换才在交互终端核对新旧目录并输入「迁移」。这会改写所选宿主注册和安装登记，不会更新旧运行区代码。未选宿主可能仍指向旧目录。非交互 `--yes` 不代替确认。
 4. 其他内容冲突不会自动覆盖。用 `npm run setup:hosts -- --host claude` 单独预览并检查差异；不要为绕过保护而删除登记。重启相关 MCP，再运行 `npm run setup -- --check` 和 `health`。若版本仍旧，检查是否有常驻的旧进程。
 
 ## Git 钩子或流水线被阻止
 
-在**目标仓库**执行 `git config --show-origin --path --get core.hooksPath`。若无配置，用 `git rev-parse --git-path hooks` 找默认目录。交付流水线需要 WARP 的 `commit-msg` 包装钩子与一致的配置、账本。安装向导不会改写全局钩子。
+在**目标仓库**执行 `git config --show-origin --path --get core.hooksPath`。若无配置，用 `git rev-parse --git-path hooks` 找默认目录。交付流水线需要 Merid 的 `commit-msg` 包装钩子与一致的配置、账本。安装向导不会改写全局钩子。
 
 优先使用默认 Git 钩子目录；自定义 `core.hooksPath` 须为实现者工作树之外的可信绝对路径。相对路径、指向工作树内部的链接、过深或过大的钩子目录会阻塞。先查目录归属与链接目标，不要关闭校验或修改所有仓库的全局设置。若报缺少实现或审查证据，核对已确认的路由、批次、暂存树和原始回执。
 
@@ -52,4 +52,4 @@
 
 1. 运行 `npm run setup -- --uninstall` 查看所有已检测注册。回车取消，确认后才移除。非交互卸载需加 `--yes`。核实手工项目后再清理数据。
 2. 默认保留数据。先停止 MCP、后台任务及写入进程，备份仍需要的回执，再运行 `npm run setup -- --uninstall --purge-state`，核对路径和大小并输入「清理」二次确认。非交互和 `--yes` 不替代此确认。工作树、模板、自定义状态目录及归属不明文件不会被一并清空。
-3. 独立核对原仓库钩子。只移除确认属于 WARP 且未被改写的 `commit-msg` 包装，有 `commit-msg.pre-warp` 时恢复原钩子。不要删除整个钩子目录。原客户端会话、外部服务留存和配置备份须分别管理。
+3. 独立核对原仓库钩子。只移除确认属于 Merid / WARP 且未被改写的 `commit-msg` 包装，有 `commit-msg.pre-warp` 时恢复原钩子。不要删除整个钩子目录。原客户端会话、外部服务留存、`update-backups` 与配置备份须分别管理。

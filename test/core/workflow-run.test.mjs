@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {configDirEnv} from '../../adapters/adapter-contract.mjs';
 import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm, mkdir, readdir, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -255,7 +256,7 @@ test('hook emits reminder alone, with advice, never for shortcut replies or an u
   const home=await fixture(t);await writeFile(join(home,'config.json'),JSON.stringify({stateHome:home}));
   await writeFile(join(home,'connectivity.json'),JSON.stringify({agents:{claude:{ok:true,checkedAt:Date.now()}}}));
   const invoke=(lastUserInput,conversationId='chat')=>{
-    const proc=spawnSync(process.execPath,['scripts/collab-hook.mjs'],{input:JSON.stringify({conversationId,lastUserInput,cwd:home}),encoding:'utf8',windowsHide:true,env:{...process.env,WARP_CONFIG_DIR:home}});
+    const proc=spawnSync(process.execPath,['scripts/collab-hook.mjs'],{input:JSON.stringify({conversationId,lastUserInput,cwd:home}),encoding:'utf8',windowsHide:true,env:configDirEnv(home)});
     assert.equal(proc.status,0);return JSON.parse(proc.stdout);
   };
   assert.deepEqual(invoke('hi'),{});const r=await start(home,opts);assert.deepEqual(invoke('hi','different'),{});

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {configDirEnv} from '../../adapters/adapter-contract.mjs';
 import assert from 'node:assert/strict';
 import {normalizeWorkflow,compileWorkflowPlan} from '../../core/workflow-engine.mjs';
 
@@ -103,7 +104,7 @@ test('custom hook chaining preserves original, exit status, and is idempotent',a
 
 test('hook stdout protocol, exact reply codes and silent malformed/unavailable input',async t=>{
   const dir=await temp(t),state=join(dir,'state');await file(dir,'config.json',JSON.stringify({stateHome:state}));await file(dir,'pipeline.json','{"workflow":{"activePreset":"daily"}}');
-  const invoke=input=>{const r=spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:typeof input==='string'?input:JSON.stringify(input),encoding:'utf8',windowsHide:true,env:{...process.env,WARP_CONFIG_DIR:dir}});assert.equal(r.status,0);assert.equal(r.stderr,'');return JSON.parse(r.stdout)};
+  const invoke=input=>{const r=spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:typeof input==='string'?input:JSON.stringify(input),encoding:'utf8',windowsHide:true,env:configDirEnv(dir)});assert.equal(r.status,0);assert.equal(r.stderr,'');return JSON.parse(r.stdout)};
   assert.deepEqual(invoke('{bad'),{});const msg={conversationId:'s',lastUserInput:'设计跨模块架构',transcriptPath:'never-follow-this',cwd:dir};
   await file(state,'connectivity.json',JSON.stringify({agents:{claude:{ok:true,checkedAt:Date.now()}}}));
   const injected=invoke(msg).injectSteps[0].systemMessage.systemMessage;assert.match(injected,/ask_question/);assert.match(injected,/w2/);assert.match(injected,/预计调用 1 次/);assert.doesNotMatch(injected,/\$|参考\s*[≈$]|首次估算/);assert.deepEqual(invoke(msg),{});assert.deepEqual(invoke({...msg,lastUserInput:'经纬：w0'}),{});assert.equal((await readLatestAdvice(state,'s')).dismissed,true);
@@ -169,7 +170,7 @@ test('Sol review regressions: compact summary excluded, shared hooksPath rejecte
   // 5. collab-hook accepts panel w1(...) formatted reply
   const state=join(home,'hstate');await file(home,'config.json',JSON.stringify({stateHome:state}));await file(home,'pipeline.json','{"workflow":{"activePreset":"daily"}}');
   await file(state,'connectivity.json',JSON.stringify({agents:{claude:{ok:true,checkedAt:Date.now()}}}));
-  const runHook=input=>JSON.parse(spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:JSON.stringify(input),encoding:'utf8',windowsHide:true,env:{...process.env,WARP_CONFIG_DIR:home}}).stdout);
+  const runHook=input=>JSON.parse(spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:JSON.stringify(input),encoding:'utf8',windowsHide:true,env:configDirEnv(home)}).stdout);
   assert.ok(runHook({conversationId:'panel-c',lastUserInput:'设计跨模块权限架构'}).injectSteps);
   assert.deepEqual(runHook({conversationId:'panel-c',lastUserInput:'w1（仅本次使用 claude / claude-opus-5-5）：请独立挑刺审查当前方案'}),{});
   assert.equal((await readLatestAdvice(state,'panel-c')).accepted,true);
@@ -189,7 +190,7 @@ test('installed commit-msg entry uses configured ledger, rejects then permits ex
   await file(dir,'config.json',JSON.stringify({stateHome:home}));
   await installCommitMsgHook(p,dir);
   // Even if caller injects a different WARP_CONFIG_DIR, the pinned absolute configDir wins.
-  const commit=msg=>exec('git',['-C',p,'commit','-qm',msg],{windowsHide:true,env:{...process.env,WARP_CONFIG_DIR:otherDir}});
+  const commit=msg=>exec('git',['-C',p,'commit','-qm',msg],{windowsHide:true,env:configDirEnv(otherDir)});
   await file(p,'core/new.mjs','a');await git(p,'add','.');await assert.rejects(commit('not reviewed'),e=>e.stderr.includes('review_staged'));
   await commit('explicit\n\nReview-Waived: user');await file(p,'core/new.mjs','b');await git(p,'add','.');await commit('small edit');
   const stats=(await new RunLedger(home).weeklyReview([],{repoPath:p})).guardStats;assert.deepEqual([stats.waivedCount,stats.directCount,stats.unregisteredCount],[1,1,0]);
@@ -273,7 +274,7 @@ test('pre_build recommends once, counts only enabled external lanes and never es
 test('MCP route decision/status and pre-build hook share state and preserve prompt shape',async t=>{
   const home=await temp(t),repoPath=await repo(t),conversationId='hook-route';await file(home,'config.json',JSON.stringify({stateHome:home}));await file(home,'pipeline.json',JSON.stringify({workflow:{nodes:{backend:{overrideModel:'builder-override'}}}}));
   const rt=await createMcpRuntime({configDir:home,config:{stateHome:home}}),call=(action,extra={})=>rt.callTool('agent_orchestrate',{action,repoPath,conversationId,...extra});
-  const invoke=(id,extra={})=>JSON.parse(spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:JSON.stringify({conversationId:id,lastUserInput:'开工，启动 Batch 1',...extra}),encoding:'utf8',windowsHide:true,env:{...process.env,WARP_CONFIG_DIR:home}}).stdout);
+  const invoke=(id,extra={})=>JSON.parse(spawnSync(process.execPath,[join(root,'scripts/collab-hook.mjs')],{input:JSON.stringify({conversationId:id,lastUserInput:'开工，启动 Batch 1',...extra}),encoding:'utf8',windowsHide:true,env:configDirEnv(home)}).stdout);
   const msg=invoke('first',{cwd:repoPath}).injectSteps[0].systemMessage;assert.deepEqual(Object.keys(msg),['systemMessage']);for(const text of ['ask_question','(Recommended)','route_decide','routeMode','受保护路径','预计'])assert.ok(msg.systemMessage.includes(text));assert.doesNotMatch(msg.systemMessage,/\$|参考 ≈/);
   await call('route_decide',{batches:[{id:'1',mode:'formation'}]});const {route}=await call('route_status');assert.equal(route.mode,'formation');assert.equal(route.builderModel,'builder-override');assert.equal(route.decidedBy,'mcp_declared');
   assert.deepEqual(await rt.callTool('agent_orchestrate',{action:'route_status',conversationId}),{route});

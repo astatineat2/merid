@@ -4,8 +4,18 @@ import {homedir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {readJson} from '../core/task-store.mjs';
 import {redact} from '../core/redactor.mjs';
+let warnedConfigConflict=false;
 export function resolveConfigDir({configDir,env=process.env,root=resolve(import.meta.dirname,'..')}={}){
-  return resolve(configDir||env.WARP_CONFIG_DIR||join(root,'config'));
+  if(configDir)return resolve(configDir);
+  const current=env.MERID_CONFIG_DIR,legacy=env.WARP_CONFIG_DIR;
+  if(!warnedConfigConflict&&current&&legacy&&resolve(current)!==resolve(legacy)){
+    warnedConfigConflict=true;
+    process.stderr.write('Merid: MERID_CONFIG_DIR 与 WARP_CONFIG_DIR 指向不同目录，使用 MERID_CONFIG_DIR。\n');
+  }
+  return resolve(current||legacy||join(root,'config'));
+}
+export function configDirEnv(dir,baseEnv=process.env){
+  return {...baseEnv,MERID_CONFIG_DIR:dir,WARP_CONFIG_DIR:dir};
 }
 export const configPath=join(resolveConfigDir(),'config.json');
 export async function localConfig(path=configPath){return await readJson(path,{})}

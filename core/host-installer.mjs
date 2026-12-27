@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,6 +14,8 @@ const DEFAULT_HOSTS = ['claude', 'codex', 'dsh'];
 const OPT_IN_HOSTS = ['antigravity', 'dsh-float'];
 const FLOAT_PKG = 'dsh-plugin-warp-console', FLOAT_PROFILES = ['desktop', 'web'];
 const SKILL = `skills/${NAME}/SKILL.md`;
+const CLAUDE_COMMAND = '立即调用 mcp__codex-dual-bridge__open_console 打开经纬工作台。\n';
+const isCustomCommand = file => file?.text != null && file.text !== CLAUDE_COMMAND;
 const abs = (...parts) => resolve(...parts).replaceAll('\\', '/');
 const hash = bytes => bytes === null ? null : createHash('sha256').update(bytes).digest('hex');
 const encode = data => JSON.stringify(data, null, 2) + '\n';
@@ -58,7 +60,8 @@ function layout({repoRoot = resolve(import.meta.dirname, '..'), homeDir = homedi
   const manager = abs(dshHome,'@wingsky-1/dsh-mcp-manager'), plugin = abs(homeDir,`.gemini/config/plugins/${NAME}`);
   return { repoRoot, homeDir:abs(homeDir), claudeDir:effectiveClaudeDir, customClaudeDir, codexHome:abs(codexHome),
     server:abs(repoRoot,'hosts/mcp-server.mjs'), floatDir:abs(repoRoot,'hosts/dsh-plugin'), dshHome:abs(dshHome), dshDesktopLaunchers, script:abs(repoRoot,'scripts/collab-hook.mjs'), paths:{
-      claude:{mcp:abs(customClaudeDir ? effectiveClaudeDir : homeDir, '.claude.json'), skill:abs(effectiveClaudeDir,SKILL), hook:abs(effectiveClaudeDir,'settings.json'), command:abs(effectiveClaudeDir,'commands/warp.md')},
+      claude:{mcp:abs(customClaudeDir ? effectiveClaudeDir : homeDir, '.claude.json'), skill:abs(effectiveClaudeDir,SKILL), hook:abs(effectiveClaudeDir,'settings.json'),
+        meridCommand:abs(effectiveClaudeDir,'commands/merid.md'), command:abs(effectiveClaudeDir,'commands/warp.md')},
       codex:{mcp:abs(codexHome,'config.toml'), skill:abs(codexHome,SKILL),
         plugin:codexPluginPaths(codexHome).manifest, pluginMcp:codexPluginPaths(codexHome).mcpConfig, pluginSkill:codexPluginPaths(codexHome).skillFile}, dsh:{mcp:abs(manager,'mcp.json')},
       antigravity:{plugin:abs(plugin,'plugin.json'), mcp:abs(plugin,'mcp_config.json'), hook:abs(plugin,'hooks.json'), skill:abs(plugin,SKILL)},
@@ -122,7 +125,15 @@ function claudeHooks(data, target) {
   requireShape(groups === undefined || (Array.isArray(groups) && groups.every(g => Array.isArray(g?.hooks))), target);
   return groups ?? [];
 }
-function dshEntry(c) { return {name:NAME, transport:'stdio', enabled:true, command:'node', args:[c.server], description:'经纬 · WARP 多模协同编排器'}; }
+const LEGACY_DSH_DESC = '经纬 · WARP 多模协同编排器';
+function dshEntry(c) { return {name:NAME, transport:'stdio', enabled:true, command:'node', args:[c.server], description:'经纬 · Merid 多模协同编排器'}; }
+function isOwnedDshEntry(row, c) {
+  return equal(row, dshEntry(c)) || equal(row, {...dshEntry(c), description:LEGACY_DSH_DESC});
+}
+function isLegacyBrandText(text, expected) {
+  return typeof text === 'string' && typeof expected === 'string' && text !== expected &&
+    text.replace(/经纬 · WARP/g, '经纬 · Merid') === expected;
+}
 function mcpFrom(data, target) {
   requireShape(data.mcpServers === undefined || object(data.mcpServers), target);
   return data.mcpServers?.[NAME];
@@ -160,15 +171,22 @@ async function observe(host, c, locate) {
     // spec undefined: profile not initialized; null: initialized without the float plugin.
     // A dependency only loads once DSH lists it as a profile bundle and its node_modules link resolves.
     specs = {};
+    const expected = resolve(await optional(()=>realpath(c.repoRoot)) ?? c.repoRoot,'hosts/dsh-plugin');
+    async function resolvesTo(path, target) {
+      const actual = await optional(() => realpath(path));
+      return actual !== null && relative(target,actual) === '';
+    }
     for (const p of FLOAT_PROFILES) {
       const data = parse(files[p]), deps = data.dependencies, bundles = data.dsh?.profile?.bundles;
       requireShape((deps === undefined || object(deps)) && (bundles === undefined || Array.isArray(bundles)), files[p].target);
       const spec = deps?.[FLOAT_PKG] ?? null;
       if (typeof spec === 'string' && spec.startsWith('link:')) track(resolve(dirname(files[p].target),spec.slice(5)));
       // `ours`: the link resolves (relative to the profile directory) to this checkout's plugin.
-      const fold = s => process.platform === 'win32' ? s.toLowerCase() : s;
-      const ours = typeof spec === 'string' && spec.startsWith('link:') && fold(abs(dirname(files[p].target),spec.slice(5))) === fold(c.floatDir);
-      const linked = spec !== null && await isFile(abs(dirname(files[p].target),'node_modules',FLOAT_PKG,'package.json'));
+      const ours = typeof spec === 'string' && spec.startsWith('link:') &&
+        await resolvesTo(resolve(dirname(files[p].target),spec.slice(5)),expected);
+      const moduleDir = resolve(dirname(files[p].target),'node_modules',FLOAT_PKG);
+      const linked = ours && await resolvesTo(moduleDir,expected) &&
+        await resolvesTo(resolve(moduleDir,'package.json'),resolve(expected,'package.json')) && await isFile(resolve(moduleDir,'package.json'));
       specs[p] = files[p].text === null ? {spec:undefined} : {spec, ours, linked, registered:bundles?.includes(FLOAT_PKG) === true};
     }
     const present = Object.values(specs).filter(v => v.spec !== undefined);
@@ -202,8 +220,10 @@ async function observe(host, c, locate) {
     entry = data.servers.find(x => x?.name === NAME);
     for (const server of data.servers) if (server?.name === NAME) track(server.args?.[0]);
   } else {
-    available = parse(files.plugin).name === NAME;
-    pluginInstalled = available;
+    pluginInstalled = parse(files.plugin).name === NAME;
+    available = pluginInstalled || Boolean(await cliPath('agy',locate)) ||
+      (await optional(()=>stat(abs(c.homeDir,'.gemini/config'))))?.isDirectory() === true ||
+      (await optional(()=>stat(abs(c.homeDir,'.gemini/antigravity'))))?.isDirectory() === true;
     entry = mcpFrom(parse(mcp),mcp.target); commands = (parse(hook).warp?.PreInvocation ?? []).filter(h => h?.type === 'command');
   }
   const hookRegistered = hook ? commands.some(ownHook) : null;
@@ -233,8 +253,11 @@ async function observe(host, c, locate) {
   const drift = reasons.size ? {drifted:true, driftReasons:[...reasons]} : {drifted:false};
   if (c.inspectRoots) drift.installRoots = [...roots];
   if (host === 'dsh-float') return {files, bin, desktopBin, specs, report:{available, pluginInstalled, present:Object.values(specs).some(v => v.spec != null || v.registered), mcpRegistered:null, skillInstalled:null, hookRegistered:null, ...drift, targetPaths:paths}};
+  const ownedCommand = host === 'claude' && (files.command.text === CLAUDE_COMMAND || files.meridCommand.text === CLAUDE_COMMAND);
+  const commandInstalled = ownedCommand || (host === 'claude' && isCustomCommand(files.command) && isCustomCommand(files.meridCommand));
   return {files, entry, data, groups, commands, bin, pluginError, report:{available, pluginInstalled, ...(pluginBundlePrepared !== null ? {pluginBundlePrepared} : {}), ...(pluginError ? {pluginError} : {}), mcpRegistered:entry !== undefined, ...(host==='dsh'&&entry?.enabled===false?{disabled:true}:{}),
-    present:entry !== undefined || hookRegistered === true || ['skill','command','plugin','pluginMcp','pluginSkill'].some(key => files[key]?.text != null),
+    ...(host === 'claude' ? {commandInstalled, optionalMeridUpgrade:ownedCommand && files.meridCommand.text === null} : {}),
+    present:entry !== undefined || hookRegistered === true || ownedCommand || ['skill','plugin','pluginMcp','pluginSkill'].some(key => files[key]?.text != null),
     skillInstalled:files.skill ? files.skill.text !== null : null, hookRegistered, ...drift, targetPaths:paths}};
 }
 export async function inspectHostRegistrations(options = {}) {
@@ -243,7 +266,7 @@ export async function inspectHostRegistrations(options = {}) {
   for (const host of [...OPT_IN_HOSTS,...DEFAULT_HOSTS]) {
     try {
       const obs = await observe(host,c,options.locate ?? locateBinary);
-      if (options.compareContent) obs.report.content = await compareInstalledFiles(host,c,obs.files);
+      if (options.compareContent) obs.report.content = await compareInstalledFiles(host,c,obs);
       reports[host] = obs.report;
     }
     catch (e) { reports[host] = {available:null, pluginInstalled:null, mcpRegistered:null, skillInstalled:null, hookRegistered:null, drifted:null, targetPaths:c.paths[host], error:e.message}; }
@@ -288,7 +311,7 @@ export async function registerInstallation(options = {}, {uninstall = false} = {
   return writeInstallation(home,{...identity,installedHosts,mergeHosts:!uninstall});
 }
 
-const details = {create:'新增注册',update:'同步配置',skip:'无需变更',conflict:'已有不同内容；检查后可用 --force 替换',remove:'仅移除 WARP 项'};
+const details = {create:'新增注册',update:'同步配置',skip:'无需变更',conflict:'已有不同内容；检查后可用 --force 替换',remove:'仅移除 Merid 项'};
 function action(host, component, kind, snap, status, extra = {}) {
   return {host,component,kind,target:snap.target,beforeHash:snap.beforeHash,status,detail:details[status],...extra};
 }
@@ -297,8 +320,16 @@ function intent(present, same, {uninstall,force}) {
   return !present ? 'create' : same ? 'skip' : force ? 'update' : 'conflict';
 }
 function fileAction(host, component, snap, content, opts) {
-  const status = intent(snap.text !== null,snap.text === content,opts);
+  const legacyMatch = isLegacyBrandText(snap.text, content);
+  const effectiveOpts = legacyMatch ? {...opts, force:true} : opts;
+  const status = intent(snap.text !== null, snap.text === content, effectiveOpts);
   return action(host,component,'file',snap,status,['create','update'].includes(status) ? {nextContent:content} : {});
+}
+function claudeCommandAction(snap, options) {
+  if (isCustomCommand(snap)) {
+    return action('claude','command','file',snap,'skip',{detail:'保留用户自定义命令，跳过覆盖或删除'});
+  }
+  return fileAction('claude','command',snap,CLAUDE_COMMAND,options);
 }
 function display(command, args) { return [command,...args].map(v => /\s/.test(v) ? JSON.stringify(v) : v).join(' '); }
 function cliAction(host, c, obs, opts) {
@@ -334,7 +365,9 @@ function dshAction(c, obs, opts) {
   if (!obs.report.available) return action('dsh','mcp','manual',files.mcp,'manual',{
     detail:'未安装 MCP Manager：dsh plugin --profile desktop add @wingsky-1/dsh-mcp-manager（或 --profile web）'});
   const rows = data.servers.filter(x => x?.name === NAME), wanted = dshEntry(c);
-  const status = intent(rows.length > 0,rows.length === 1 && equal(rows[0],wanted),opts);
+  const legacyOwned = rows.length === 1 && isOwnedDshEntry(rows[0],c) && !equal(rows[0],wanted);
+  const effectiveOpts = legacyOwned ? {...opts, force:true} : opts;
+  const status = intent(rows.length > 0,rows.length === 1 && equal(rows[0],wanted),effectiveOpts);
   const servers = data.servers.filter(x => x?.name !== NAME);
   if (!opts.uninstall) servers.splice(rows.length ? data.servers.indexOf(rows[0]) : servers.length,0,wanted);
   return action('dsh','mcp','json',files.mcp,status,['create','update','remove'].includes(status) ? {nextContent:encode({...data,servers})} : {});
@@ -355,7 +388,7 @@ function floatAction(c, obs, profile, opts) {
   const bin = profile === 'desktop' ? obs.desktopBin : obs.bin ?? obs.desktopBin;
   const detail = details[status] + '：' + display('dsh',args) + (['create','update','remove'].includes(status) ? '（执行前请关闭 DSH，完成后重启 DSH 生效）' : '');
   // The spec reaches pnpm through dsh.cmd; refuse anything a shell could reinterpret.
-  if (!opts.uninstall && /[\s"'`$%!&|<>^()]/.test(c.floatDir)) return action('dsh-float',profile,'manual',snap,'conflict',{detail:`仓库路径含空格或特殊字符，无法安全链接：${c.floatDir}`});
+  if (!opts.uninstall && /[\s"'`$%!&|<>^();*?{}\[\]]/.test(c.floatDir)) return action('dsh-float',profile,'manual',snap,'blocked',{detail:'仓库路径含空格或特殊字符，无法安全链接。可用 npm run console 打开独立 Web 工作台，或移至无空格及特殊字符的目录。'});
   if (!bin && ['create','update','remove'].includes(status)) return action('dsh-float',profile,'manual',snap,'manual',{detail:
     (profile === 'desktop' ? '未找到 DSH Desktop 自带的 dsh 启动器，请用 <DSH 安装目录>\\resources\\runtime\\cli\\bin\\dsh.cmd（不要用独立 npm CLI）完全退出 DSH 后执行：' : '未找到 dsh 命令行，请手动执行：') + display('dsh',args)});
   // The CLI must act on the same DSH home whose profile was snapshotted.
@@ -371,18 +404,29 @@ async function pluginContent(component,c) {
   return encode(manifest);
 }
 // 只比较现有副本；注册路径由宿主观察单独报告。
-async function compareInstalledFiles(host, c, files) {
+async function compareInstalledFiles(host, c, {files,report}) {
+  if (host === 'codex') {
+    parse(files.plugin);
+    parse(files.pluginMcp);
+  }
   const expected = {
     skill:() => readFile(abs(c.repoRoot,SKILL)),
     pluginSkill:() => readFile(abs(c.repoRoot,SKILL)),
     plugin:() => host === 'codex' ? renderCodexPluginManifest() : pluginContent('plugin',c),
     pluginMcp:() => renderCodexPluginMcpConfig({serverPath:c.server}),
   };
-  if (host === 'antigravity') {
+  if (host === 'claude' && report.present) {
+    expected.meridCommand = expected.command = () => CLAUDE_COMMAND;
+  } else if (host === 'antigravity') {
     expected.mcp = () => pluginContent('mcp',c);
     expected.hook = () => pluginContent('hook',c);
   }
-  const checked = Object.keys(expected).filter(key => files[key]?.beforeHash != null);
+  const checked = Object.keys(expected).filter(key => {
+    if (files[key]?.beforeHash == null) return false;
+    if (host === 'claude' && (key === 'meridCommand' || key === 'command') &&
+      isCustomCommand(files[key])) return false;
+    return true;
+  });
   const changed = [];
   for (const key of checked) {
     if (files[key].beforeHash !== hash(await expected[key]())) changed.push(key);
@@ -405,7 +449,10 @@ export async function planHostSetup(options = {}) {
         }
         plan.push(fileAction(host,key,snap,await pluginContent(key,c),opts));
       }
-    } else if (host === 'dsh') plan.push(dshAction(c,obs,migrate(old=>equal(obs.data.servers.filter(row=>row?.name===NAME),[dshEntry(old)]))));
+    } else if (host === 'dsh') plan.push(dshAction(c,obs,migrate(old=>{
+      const rows = obs.data.servers.filter(row=>row?.name===NAME);
+      return rows.length === 1 && isOwnedDshEntry(rows[0],old);
+    })));
     else if (host === 'dsh-float') for (const profile of FLOAT_PROFILES) {
       const spec = obs.specs[profile].spec;
       const opts = migrate(old=>typeof spec==='string' && spec.startsWith('link:') &&
@@ -418,7 +465,7 @@ export async function planHostSetup(options = {}) {
       plan.push(fileAction(host,'skill',obs.files.skill,content,options));
       if (host === 'claude') {
         plan.push(hookAction(c,obs,migrate(old=>obs.commands.length===1 && obs.commands[0].command===hookCommand(old,'claude'))));
-        plan.push(fileAction(host,'command',obs.files.command,'立即调用 mcp__codex-dual-bridge__open_console 打开经纬工作台。\n',options));
+        plan.push(claudeCommandAction(obs.files.meridCommand,options),claudeCommandAction(obs.files.command,options));
       } else {
         if (obs.pluginError) {
           plan.push({host,component:'plugin',kind:'manual',target:c.paths.codex.plugin,beforeHash:null,status:'conflict',detail:obs.pluginError});
@@ -517,7 +564,7 @@ export async function applyHostSetup(plan, {dryRun = true, runCli = capture, now
   const steps = plan.filter(s => ['create','update','remove'].includes(s.status));
   // A stale step at the end of the plan must not cause partial installation.
   for (const step of plan) {
-    if (step.kind !== 'manual') await checkedBytes(step);
+    if (step.status !== 'blocked' && step.kind !== 'manual') await checkedBytes(step);
   }
   for (const step of steps) await applyStep(step,runCli,now);
   return plan;

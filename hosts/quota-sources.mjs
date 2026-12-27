@@ -175,7 +175,7 @@ if($x.sealed){
   <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.18"/></Border.Effect>
   <StackPanel>
    <DockPanel Name="DragBar" Background="Transparent" Margin="0,0,0,16">
-    <TextBlock DockPanel.Dock="Right" Foreground="#5f6368" FontSize="12" VerticalAlignment="Center">经纬  WARP</TextBlock>
+    <TextBlock DockPanel.Dock="Right" Foreground="#5f6368" FontSize="12" VerticalAlignment="Center">经纬  Merid</TextBlock>
     <TextBlock Name="Heading" FontSize="16" FontWeight="SemiBold"/>
    </DockPanel>
    <TextBlock Name="KeyName"/>

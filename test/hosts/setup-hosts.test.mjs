@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { applyHostSetup, expandHosts, inspectHostRegistrations, planHostSetup } from '../../core/host-installer.mjs';
@@ -54,7 +54,7 @@ test('default plan and dry-run do not create any home or invoke a CLI; missing t
   }
 });
 
-test('three hosts install, report healthy, skip a second apply and uninstall only WARP entries', async t => {
+test('three hosts install, report healthy, skip a second apply and uninstall only Merid entries', async t => {
   const f = await fixture(t), other = {hooks:[{type:'command',command:'my-tool'}]};
   const original = {env:{X:'Y'},hooks:{Stop:[other],UserPromptSubmit:[other]}};
   await put(f.settings, original); await put(f.dsh,{version:7, servers:[{name:'other'}], x:42});
@@ -62,7 +62,7 @@ test('three hosts install, report healthy, skip a second apply and uninstall onl
   await f.apply(await f.plan());
   assert.deepEqual(f.calls, [['claude',['mcp','add','-s','user',name,'--','node',f.mcp]], ['codex',['mcp','add',name,'--','node',f.mcp]]]);
   assert.deepEqual((await json(f.settings)).hooks.UserPromptSubmit,[other,{hooks:[{type:'command',command:`node "${f.mcp.replace('hosts/mcp-server','scripts/collab-hook')}" --host claude`, timeout:5}]}]);
-  assert.deepEqual((await json(f.dsh)).servers[1], {name,transport:'stdio',enabled:true,command:'node',args:[f.mcp],description:'经纬 · WARP 多模协同编排器'});
+  assert.deepEqual((await json(f.dsh)).servers[1], {name,transport:'stdio',enabled:true,command:'node',args:[f.mcp],description:'经纬 · Merid 多模协同编排器'});
   for (const target of [join(f.codexHome,f.skill),join(f.homeDir,'.claude',f.skill)]) assert.equal(await text(target),await text(join(f.repoRoot,f.skill)));
   const second = await f.plan(); assert.ok(second.every(x => x.status === 'skip')); await f.apply(second); assert.equal(f.calls.length,2);
   const inspection = await inspectHostRegistrations(f.opts);
@@ -95,6 +95,27 @@ test('invalid JSON aborts even with force; stale creates and updates abort befor
     const p = await f.plan({hosts:'claude'}); await put(f.settings,data); await assert.rejects(f.apply(p),/changed|变更|已变化/i);
     assert.equal(await text(f.settings),data); assert.deepEqual(f.calls,[]);
   }
+});
+
+test('Antigravity detection is independent of plugin installation', async t=>{
+  const data=await fixture(t);
+  const inspect=async locate=>(await inspectHostRegistrations({...data.opts,locate})).antigravity;
+  const absent=async()=>false;
+  assert.equal((await inspect(absent)).available,false);
+  assert.equal((await inspect(async bin=>bin==='agy')).available,true);
+  await mkdir(join(data.homeDir,'.gemini/antigravity'),{recursive:true});
+  const report=await inspect(absent);
+  assert.equal(report.available,true);
+  assert.equal(report.pluginInstalled,false);
+});
+
+test('blocked float does not stop other host writes',async t=>{
+  const data=await fixture(t);
+  await put(join(data.dshHome,'profiles/web/package.json'),{});
+  const result=await setupHosts(['--apply','--host','dsh-float,antigravity'],data.opts);
+  assert.match(result,/blocked.*npm run console/);
+  assert.equal((await inspectHostRegistrations(data.opts)).antigravity.pluginInstalled,true);
+  assert.deepEqual(data.calls,[]);
 });
 
 test('explicit Antigravity sync and opt-in doctor detect drift including missing scripts', async t => {
@@ -175,7 +196,7 @@ test('Sol review regressions: uninstall requires ownership match, Codex dotted/i
   await put(f.settings,{hooks:{UserPromptSubmit:[{hooks:[{type:'command',command:'node "/other/collab-hook.mjs" --host claude',timeout:5}]}]}});
   await put(join(f.homeDir,'.claude/skills/codex-dual-bridge/SKILL.md'),'# user custom skill\n');
   const unPlan = await f.plan({hosts:'claude',uninstall:true});
-  assert.deepEqual(unPlan.map(s=>s.status),['conflict','conflict','conflict','skip']);
+  assert.deepEqual(unPlan.map(s=>s.status),['conflict','conflict','conflict','skip','skip']);
   await assert.rejects(f.apply(unPlan),/配置冲突/);
   // Codex dotted key, inline table, and top-level inline table all register as occupied (conflict)
   await put(f.codex,'mcp_servers.codex-dual-bridge.command = "node"\n');
@@ -205,9 +226,10 @@ test('dsh-float is opt-in, links the plugin through dsh plugin per profile, and 
   const pkg='dsh-plugin-warp-console',desktop=join(dshHome,'profiles/desktop/package.json');
   await put(desktop,{name:'dsh-profile-desktop',dependencies:{other:'1.0.0'},dsh:{profile:{bundles:['other']}}});
   // Mirrors DSH: add registers a new bundle dependency and links node_modules, remove drops all three.
-  const nm=join(dirname(desktop),'node_modules',pkg,'package.json');
+  const nm=join(dirname(desktop),'node_modules',pkg);
+  await mkdir(dirname(nm),{recursive:true});
   const calls=[],runCli=async(bin,args,o)=>{calls.push([bin,args,o.timeout]);assert.equal(o.env.DSH_HOME,dshHome.replaceAll('\\','/'));const d=await json(desktop),b=d.dsh.profile.bundles;
-    if(args[3]==='add'){const fresh=!(pkg in d.dependencies);d.dependencies[pkg]=args[4];if(fresh&&!b.includes(pkg))b.push(pkg);await put(nm,{name:pkg});}
+    if(args[3]==='add'){const fresh=!(pkg in d.dependencies);d.dependencies[pkg]=args[4];if(fresh&&!b.includes(pkg))b.push(pkg);await symlink(floatDir,nm,'junction');}
     else {delete d.dependencies[pkg];d.dsh.profile.bundles=b.filter(x=>x!==pkg);await rm(nm,{force:true});}await put(desktop,d);};
   const opts={repoRoot,homeDir,dshHome,dshDesktopLaunchers:[launcher],locate:async bin=>({available:true,bin:'/x/'+bin})};
   assert.ok(!expandHosts('all').includes('dsh-float'));
@@ -221,8 +243,20 @@ test('dsh-float is opt-in, links the plugin through dsh plugin per profile, and 
   assert.equal((await planHostSetup({...opts,hosts:'dsh-float'}))[0].status,'skip');
   // Manifest restored without its node_modules link: not installed, and `add` relinks it.
   await rm(nm);assert.equal((await inspectHostRegistrations(opts))['dsh-float'].pluginInstalled,false);
+  const outside=join(root,'outside');
+  await put(join(outside,'package.json'),{name:pkg});
+  await symlink(outside,nm,'junction');
+  assert.equal((await inspectHostRegistrations(opts))['dsh-float'].pluginInstalled,false);
+  await rm(nm);
   plan=await planHostSetup({...opts,hosts:'dsh-float'});assert.equal(plan[0].status,'update');assert.equal(plan[0].args[3],'add');
   await applyHostSetup(plan,{dryRun:false,runCli});assert.equal((await inspectHostRegistrations(opts))['dsh-float'].pluginInstalled,true);
+  await rename(floatDir,floatDir+'.saved');
+  await symlink(outside,floatDir,'junction');
+  const escaped=(await inspectHostRegistrations(opts))['dsh-float'];
+  assert.equal(escaped.pluginInstalled,false);
+  assert.equal(escaped.drifted,true);
+  await rm(floatDir);
+  await rename(floatDir+'.saved',floatDir);
   // Linked as a plain dependency but never registered as a bundle: not installed, and left to a manual remove.
   const plain=await json(desktop);plain.dsh.profile.bundles=['other'];await put(desktop,plain);
   assert.equal((await inspectHostRegistrations(opts))['dsh-float'].pluginInstalled,false);
@@ -252,7 +286,7 @@ test('dsh-float is opt-in, links the plugin through dsh plugin per profile, and 
   assert.equal((await planHostSetup({...winOpts,hosts:'dsh-float'}))[0].kind,'cli');
   assert.equal((await inspectHostRegistrations({...opts,locate:async()=>({available:false})}))['dsh-float'].available,true);
   const spaced=await planHostSetup({...opts,repoRoot:join(root,'my repo'),hosts:'dsh-float'});
-  assert.equal(spaced[0].status,'conflict');assert.match(spaced[0].detail,/特殊字符/);
+  assert.equal(spaced[0].status,'blocked');assert.match(spaced[0].detail,/特殊字符/);
 });
 
 test('DSH_HOME with a leading ~ resolves under the home directory',async t=>{

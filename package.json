@@ -1,15 +1,15 @@
 {
   "name": "neutral-orchestration-core",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": "24.x"
   },
-  "description": "WARP local multi-host agent orchestration and MCP console",
+  "description": "Merid local multi-host agent orchestration and MCP console",
   "license": "Apache-2.0",
   "keywords": [
-    "warp",
+    "merid",
     "mcp",
     "agent-orchestration",
     "cli"
@@ -17,6 +17,7 @@
   "scripts": {
     "pipeline": "node scripts/pipeline.mjs",
     "setup": "node scripts/setup.mjs",
+    "update": "node scripts/update.mjs",
     "verify": "node scripts/verify.mjs",
     "setup:hosts": "node scripts/setup-hosts.mjs",
     "test": "node --test test/**/*.test.mjs",

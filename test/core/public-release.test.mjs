@@ -33,7 +33,7 @@ test('standalone markers are validated, managed conflicts and legacy trees remai
   assert.deepEqual(await startChecks({root:app,home,disk:await diskBuild(app)}),unavailable);
 });
 test('configuration precedence and workspace defaults are portable',()=>{
-  const env={WARP_CONFIG_DIR:join(root,'custom')},configDir=join(root,'explicit');
+  const env={MERID_CONFIG_DIR:'',WARP_CONFIG_DIR:join(root,'custom')},configDir=join(root,'explicit');
   assert.equal(resolveConfigDir({root,env,configDir}),configDir);
   assert.equal(resolveConfigDir({root,env}),env.WARP_CONFIG_DIR);
   assert.equal(resolveConfigDir({root,env:{}}),join(root,'config'));
@@ -58,6 +58,7 @@ test('private manifest is exhaustive; public tree has reproducible stamp and no 
   }else{
     const {validateManifest}=await import('../../scripts/export-public.mjs');
     const manifest=await validateManifest(root);
+    assert.equal(manifest.files['test/core/merid-brand-compat.test.mjs'].visibility,'public');
     assert.equal(Object.keys(manifest.files).length,manifest.counts.total);
   }
 });

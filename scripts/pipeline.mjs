@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
-import {localConfig,resolveConfigDir,stateHome} from '../adapters/adapter-contract.mjs';
+import {configDirEnv,localConfig,resolveConfigDir,stateHome} from '../adapters/adapter-contract.mjs';
 import {AppServerAdapter} from '../adapters/codex-app-server/index.mjs';
 import {DshAdapter} from '../adapters/dsh-headless.mjs';
 import {ClaudeAdapter} from '../adapters/claude-cli.mjs';
@@ -630,7 +630,7 @@ async function detach(cli,s,configDir,print){
   const out=await open(s.logPath,'a+',0o600);
   try{
     const child=spawn(process.execPath,[import.meta.filename,'worker',s.id],{detached:true,windowsHide:true,
-      stdio:['ignore',out.fd,out.fd],env:{...process.env,WARP_CONFIG_DIR:resolveConfigDir({configDir})}});
+      stdio:['ignore',out.fd,out.fd],env:configDirEnv(resolveConfigDir({configDir}))});
     await once(child,'spawn');
     child.unref();
     const deadline=Date.now()+5000;

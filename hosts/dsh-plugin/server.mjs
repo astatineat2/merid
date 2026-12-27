@@ -14,7 +14,7 @@ async function checkCaller(req, connection, peer) {
     let admission;
     // DSH upgrades may change the admission internals; degrade with a clear status instead of a bare 500.
     try { admission = await connection.admit(req); }
-    catch { throw Object.assign(Error('当前 DSH 版本的会话认证接口不兼容，WARP 浮窗已停用；请从经纬打开独立窗口'), {status: 503, incompatible: true}); }
+    catch { throw Object.assign(Error('当前 DSH 版本的会话认证接口不兼容，Merid 浮窗已停用；请从经纬打开独立窗口'), {status: 503, incompatible: true}); }
     if (!admission || 'rejection' in admission) throw Object.assign(Error('未通过 DSH 会话认证'), {status: admission?.rejection ?? 401});
     if (admission.peer?.principal?.kind !== 'owner') throw Object.assign(Error('仅允许 DSH 所有者会话启动经纬工作台'), {status: 403});
   } else throw Object.assign(Error('缺少 DSH 会话认证服务，已拒绝签发启动码'), {status: 503});
@@ -66,7 +66,7 @@ export function createWarpConsole(ctx, config = {}) {
     ...(typeof webServer?.register !== 'function' && typeof legacyServer?.post === 'function' && typeof legacyServer?.get !== 'function' ? ['server.get'] : [])];
   let warned = false;
   const warn = message => { if (warned) return; warned = true; try { (typeof ctx?.logger === 'function' ? ctx.logger('warp-console') : console).warn(message); } catch {} };
-  if (enabled && missing.length) warn(`WARP 浮窗未挂载：当前 DSH 缺少 ${missing.join('、')}，请从经纬打开独立窗口`);
+  if (enabled && missing.length) warn(`Merid 浮窗未挂载：当前 DSH 缺少 ${missing.join('、')}，请从经纬打开独立窗口`);
   // Desktop and drawer have independent lifetimes and separate view guards.
   const servers=new Map();
   let disposed = false, stopping;
@@ -74,7 +74,7 @@ export function createWarpConsole(ctx, config = {}) {
     let factory = config.createServer;
     // The plugin is linked from the WARP checkout; it cannot run as a standalone npm package.
     if (!factory) try { factory = (await import('../web-console/server.mjs')).createConsoleServer; }
-    catch { throw Error('找不到经纬控制台模块：WARP 浮窗需从经纬仓库目录链接安装，不能单独发布'); }
+    catch { throw Error('找不到经纬控制台模块：Merid 浮窗需从经纬仓库目录链接安装，不能单独发布'); }
     const server = await factory({ hostName:'dsh' });
     try {
       const url = new URL((await server.start()) ?? server.url);
@@ -83,11 +83,11 @@ export function createWarpConsole(ctx, config = {}) {
     } catch (error) { await server.stop(); throw error; }
   }
   async function issue(frameOrigin, preferExternal = false,entry='unknown') {
-    if (!enabled || disposed) throw Error('WARP 浮窗已停用');
+    if (!enabled || disposed) throw Error('Merid 浮窗已停用');
     const slot=entry==='desktop'?'desktop':'drawer';
     if(!servers.has(slot))servers.set(slot,start().catch(error=>{servers.delete(slot);throw error}));
     const {server, origin} = await servers.get(slot);
-    if (disposed) throw Error('WARP 浮窗已停用');
+    if (disposed) throw Error('Merid 浮窗已停用');
     const url = new URL('/', origin), code = server.issueLaunchCode(frameOrigin,entry);
     if (typeof code !== 'string' || !code || code === server.token) throw Error('无效的一次性启动码');
     url.searchParams.set('code', code);

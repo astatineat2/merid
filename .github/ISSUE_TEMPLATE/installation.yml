@@ -22,9 +22,9 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Node.js、Git 与 WARP 版本
+      label: Node.js、Git 与 Merid 版本
       description: 可运行 `node --version`、`git --version` 并在 `health` 中查看脱敏版本与发布通道
-      placeholder: "Node v24.x / Git 2.x / WARP v0.1.0 (public)"
+      placeholder: "Node v24.x / Git 2.x / Merid v0.2.0 (public)"
     validations:
       required: true
   - type: checkboxes

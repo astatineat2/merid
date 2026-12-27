@@ -4,14 +4,14 @@ import {open} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {enqueueManaged,readManager,runManager} from '../core/pipeline-manager.mjs';
-import {localConfig,resolveConfigDir,stateHome} from '../adapters/adapter-contract.mjs';
+import {configDirEnv,localConfig,resolveConfigDir,stateHome} from '../adapters/adapter-contract.mjs';
 
 const pipeline=resolve(import.meta.dirname,'pipeline.mjs');
 async function spawnDetached(command,log,configDir){
   const out=await open(log,'a',0o600);
   try{
     const child=spawn(process.execPath,[pipeline,...command],{windowsHide:true,detached:true,
-      stdio:['ignore',out.fd,out.fd],env:{...process.env,WARP_CONFIG_DIR:configDir}});
+      stdio:['ignore',out.fd,out.fd],env:configDirEnv(configDir)});
     await once(child,'spawn');child.unref();
     return {pid:child.pid};
   }finally{await out.close();}

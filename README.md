@@ -1,22 +1,22 @@
-# 经纬 · WARP
+# 经纬 · Merid
 
-[![CI](https://github.com/astatineat2/warp/actions/workflows/ci.yml/badge.svg)](https://github.com/astatineat2/warp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/astatineat2/warp)](https://github.com/astatineat2/warp/releases)
+[![CI](https://github.com/astatineat2/merid/actions/workflows/ci.yml/badge.svg)](https://github.com/astatineat2/merid/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/astatineat2/merid)](https://github.com/astatineat2/merid/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 **把已经装好的 AI 开发工具接入同一个本地工作台：先看清谁负责实现、谁负责审查、哪些内容将发给外部模型，再决定是否开工。**
 
-支持按需接入 Claude Code、Codex CLI、DSH 和 Antigravity，配置好其中一个即可开始。
+支持按需接入 Claude Code、Codex CLI、DSH 和 Antigravity，配置好其中一个即可开始（原名「经纬 · WARP」，自 `v0.2.0` 起正式更名为 **经纬 · Merid**，旧配置与 `/warp` 命令保持向后兼容）。
 
-> 当前为公开预览版 **v0.1.1**，**Windows 优先**。WARP 在本地编排任务，但不提供离线推理：真正开工后，任务、代码与上下文仍会发给你所配置的外部模型服务商或网关，并由上游按各自规则计费。
+> 当前为公开预览版 **v0.2.0**，**Windows 优先**。Merid 在本地编排任务，但不提供离线推理：真正开工后，任务、代码与上下文仍会发给你所配置的外部模型服务商或网关，并由上游按各自规则计费。
 
-[快速开始](#安装与首次启动) · [能力边界](#我能用它做什么) · [运行自省](#一秒定位当前跑的是哪一份) · [安全与隐私](#安全与隐私) · [English Summary](#english-summary)
+[快速开始](#安装与首次启动) · [AI 代装提示词](#方式-a发给你的-ai-帮你装推荐) · [三种界面](#三种工作台界面差异) · [一键更新](#更新与卸载) · [安全与隐私](#安全与隐私) · [English Summary](#english-summary)
 
 ## 为什么还需要一个工作台
 
 单个 AI 工具已经能写代码。当你同时使用多个工具，或希望引入另一个模型做独立审查时，常见问题往往不是“模型不会写”，而是流程失控：
 
-| 痛点 | WARP 的做法 |
+| 痛点 | Merid 的做法 |
 | --- | --- |
 | 写代码和审代码是同一个模型，容易漏掉同类盲点 | 把实现与审查分给不同代理品牌，并结合配置模型与实际回报模型（`observedModel`）校验独立性 |
 | 开工后才知道调用了谁、调了几次、停在哪一步 | 开工前先做流程彩排：列出岗位分工、基线外部调用次数与人工拍板节点 |
@@ -36,17 +36,76 @@ flowchart LR
     E --> F[你验收结果]
 ```
 
-WARP 只负责本地编排、分工与状态追踪，模型能力来自你已经配置好的工具。
+Merid 只负责本地编排、分工与状态追踪，模型能力来自你已经配置好的工具。
 
 ### 先彩排，再派活
 
 流程彩排仅在本地编译执行计划，**彩排本身不调用外部模型（彩排费用 ¥0）**。你可以先看清岗位分工、分步时间线、基线外部调用估算（不含重试或额外审查轮次）以及需要你拍板的节点，再决定是否开工（实际开工后按上游模型计费）。
 
-![经纬 · WARP 流程彩排与岗位分工预览](docs/assets/workbench-dry-run.png)
+![经纬 · Merid 流程彩排与岗位分工预览](docs/assets/merid-dry-run.png)
+
+## 安装与首次启动
+
+准备 **Node.js 24.x、Git**，以及至少一个已配置并登录的 Claude Code、Codex CLI、DSH 或 Antigravity。请从准备**长期保留的目录**运行（宿主注册会引用这里的路径）。
+
+> 仓库源码树约 4.3 MiB，已包含预构建界面，运行时零第三方 npm 依赖，**正常使用无需运行 `npm install`**。整仓拉取后，安装器只注册你确认的宿主，不会为未选宿主写入配置。
+
+### 方式 A：发给你的 AI 帮你装（推荐）
+
+直接把下面这段提示词发给你手头的 AI 助手（Claude Code / Codex / DSH / Antigravity），让它按安全边界一步步带你安装：
+
+````text
+请帮我安装「经纬 · Merid」，官方仓库是：
+https://github.com/astatineat2/merid
+
+请严格遵守以下边界：
+1. 先检查 Git 和 Node.js（需 24.x）是否满足 README 要求；缺少时告诉我，不要自行安装。
+2. 先问我准备把项目长期放在哪个目录，再克隆官方仓库。目录已存在时停止，不要覆盖或删除。
+3. 本项目运行时无需 npm install。不要使用 sudo，不要关闭安全检查，不要执行未经核验的远端脚本。
+4. 先阅读 README.md 和 SECURITY.md，再运行 npm run setup -- --check 或只读预览。
+5. 告诉我检出了哪些宿主、准备修改哪些配置，等我明确同意后再安装，不要擅自加 --yes 跳过确认。
+6. 只安装我选择的宿主；DSH 浮窗（dsh-float）和 Antigravity 侧边栏（antigravity）要单独问我。
+7. 不要读取、展示或上传密钥、令牌、配置备份和登录凭据；需要登录时让我自己操作。
+8. 发现已有有效安装或冲突时立刻停止说明，不要强制接管。
+9. 完成后再次运行 npm run setup -- --check，说明实际结果和需要重启的宿主；未验证的项目写“未验证”。
+````
+
+### 方式 B：手动命令安装
+
+```sh
+git clone https://github.com/astatineat2/merid.git
+cd merid
+node --version
+git --version
+npm run setup
+```
+
+1. **选择默认宿主**：回车默认仅选已检出的可用宿主（`claude`、`codex`、`dsh`），也可输入逗号列表。未检出时不会自动全选。
+2. **可选原生界面引导**：交互模式下若检出 DSH 或 Antigravity，向导会在第二步单独询问是否选装 `dsh-float`（DSH 浮窗抽屉）或 `antigravity`（Antigravity 原生侧边栏），默认 `N`。若仓库路径含空格，`dsh-float` 会标记为 `blocked` 跳过而不阻断其他宿主。
+3. **预览、写入与重启**：核对合并后的安装计划并确认写入（非交互默认只预览；执行需显式传 `--host` 和 `--yes`，且 `--yes` 不会静默接管另一处有效安装）。随后运行 `npm run check`（核对宿主注册；离线环境诊断用 `npm run doctor -- --offline`），并**重启相关宿主的 MCP 或宿主本身**。
+4. **打开工作台并彩排**：
+   - 宿主内入口：Claude Code 使用 `/merid`（兼容 `/warp`）；Codex、DSH 调用 `open_console`；Antigravity 可用侧边栏或 `open_console`。
+   - 独立本地窗口：运行 `npm run console`（仅代表该独立进程本身）。
+
+### 三种工作台界面差异
+
+| 界面形态 | 适用宿主 / 场景 | 是否修改宿主界面 | 启用方式 |
+| --- | --- | :---: | --- |
+| **独立 Web 工作台** | 所有宿主（Codex / Claude Code / DSH / Antigravity）与大屏查看 | 否 | `npm run console` 或宿主内调用 `open_console` |
+| **DSH 浮窗抽屉** | 主要在 DSH Desktop / Web 内工作 | 是（需退出 DSH 后安装并重启） | 交互向导第二步选装，或 `--host dsh-float` |
+| **Antigravity 原生侧边栏** | 主要在 Antigravity 内工作 | 是（需重启加载侧栏） | 交互向导第二步选装，或 `--host antigravity` |
+
+常用 MCP 工具入口：
+
+| MCP 工具 / 调用方式 | 用途 |
+| --- | --- |
+| `open_console` | 打开工作台面板或本地控制台 |
+| `agent_orchestrate(action="workflow_dry_run")` | 流程彩排（不调用外部模型） |
+| `agent_orchestrate(action="health")` | 查看工具健康、实际加载目录与运行版本 |
+
+首次打开建议先看「工具健康」并执行一次流程彩排。**连通测试会请求外部模型并可能计费**，不要把它当作离线检查。桌面通道 B 默认不自动探测；仅选择「桌面可见」或「混合」时才会请求桌面项目，后台模式不需要安装 Codex Desktop。
 
 ## 我能用它做什么
-
-例如，准备给接口补一组回归测试时，先在工作台彩排流程，核对实现者、审查者和预计调用次数，确认后再派发；运行中按步骤查看状态，遇到阻塞先查原任务，换会话时用交接卡保留目标、决定和下一步。
 
 ### 按已配置的工具数量
 
@@ -67,51 +126,27 @@ WARP 只负责本地编排、分工与状态追踪，模型能力来自你已经
 | Codex Desktop（通道 B） | 实验性，默认关闭自动探测，需兼容版本与授权 | 不支持 | 不支持 |
 | GitHub Actions 云端 CI | 全量测试 + 构建复现校验 | Ubuntu `core` 核心测试 | 暂未覆盖 |
 
-## 安装与首次启动
-
-准备 **Node.js 24.x、Git**，以及至少一个已配置并登录的 Claude Code、Codex CLI、DSH 或 Antigravity。请从准备**长期保留的目录**运行（宿主注册会引用这里的路径）。公开仓库已包含预构建前端产物，**正常使用无需运行 `npm install`**。
-
-```sh
-git clone https://github.com/astatineat2/warp.git
-cd warp
-node --version
-git --version
-npm run setup
-```
-
-1. **选择宿主**：回车默认仅选已检出的可用宿主，也可输入 `claude,codex` 等逗号列表。`antigravity` 和 `dsh-float` 需要手动选；未检出时不会自动全选。
-2. **预览并写入**：核对预览后再确认写入。`--host all` 仍指 Claude Code、Codex 和 DSH。非交互模式默认只预览；真正执行需显式传 `--host` 和 `--yes`。遇到另一处有效安装时，`--yes` 不会静默接管它。
-3. **核对注册与重启宿主**：可运行 `npm run check`（核对宿主注册状态；离线环境诊断请用 `npm run doctor -- --offline`），随后**必须重启相关宿主的 MCP 或宿主本身**才会加载新注册。
-4. **打开工作台并彩排**：
-   - 宿主内入口：Claude Code 使用 `/warp`；Codex、DSH 调用 `open_console`；Antigravity 可用侧边栏或 `open_console`。
-   - 独立本地窗口：运行 `npm run console`（仅代表该独立进程本身）。
-
-常用 MCP 工具入口：
-
-| MCP 工具 / 调用方式 | 用途 |
-| --- | --- |
-| `open_console` | 打开工作台面板或本地控制台 |
-| `agent_orchestrate(action="workflow_dry_run")` | 流程彩排（不调用外部模型） |
-| `agent_orchestrate(action="health")` | 查看工具健康、实际加载目录与运行版本 |
-
-首次打开建议先看「工具健康」并执行一次流程彩排。**连通测试会请求外部模型并可能计费**，不要把它当作离线检查。桌面通道 B 默认不自动探测；仅选择「桌面可见」或「混合」时才会请求桌面项目，后台模式不需要安装 Codex Desktop。
-
 ### 一秒定位：当前跑的是哪一份？
 
 - **宿主内自省**：在目标宿主调用 `agent_orchestrate(action="health")`，查看 `runtime.appRoot`（安装目录）、`configDir`（配置目录）、`stateHome`（数据目录）和当前版本。不要用当前业务项目路径推断安装位置。
 - **工作台面板**：打开「工具健康 → 当前运行环境与目录」（刷新只读；「隐藏本机路径」默认勾选，截图或提 Issue 前请保持勾选；独立 Web 窗口只代表它自己的进程）。
-- **离线登记文件**：查看 `<stateHome>/installation.json`（默认在 `~/.local/state/agent-orchestrator`）。它记录上次安装位置，不证明旧进程已经重启。配置目录优先级依次为：显式参数 > `WARP_CONFIG_DIR` > 安装目录下的 `config`。
+- **离线登记文件**：查看 `<stateHome>/installation.json`（默认在 `~/.local/state/agent-orchestrator`）。它记录上次安装位置，不证明旧进程已经重启。配置目录优先级依次为：显式参数 > `MERID_CONFIG_DIR` > `WARP_CONFIG_DIR` > 安装目录下的 `config`。
 
-![经纬 · WARP 工具健康与当前运行环境自省面板](docs/assets/workbench-runtime-health.png)
-*（注：上图为开启「隐藏本机路径」的 v0.1.0 演示界面实拍，实际运行版本以本机 `health` 返回为准。）*
+![经纬 · Merid 工具健康与当前运行环境自省面板](docs/assets/merid-runtime-health.png)
+*（注：上图为开启「隐藏本机路径」的 v0.2.0 脱敏演示工作台实拍，实际运行版本与构建标识以本机 `health` 返回为准。）*
 
 ## 更新与卸载
 
-- **更新**：
-  - **源码检出安装**：先备份本地配置，在原安装目录更新到目标版本（例如 `git pull` 或切换目标 Release Tag），运行 `npm run setup -- --check` 核对漂移，按提示重新注册并**重启宿主**，重启后用 `health` 确认版本已切换。`--check` 本身不下载更新。
-  - **受管安装 / 独立发行包**：请继续使用原有的受管发布流程，不要在受管目录直接手改。
-- **卸载**：运行 `npm run setup -- --uninstall` 先预览卸载计划，回车取消、确认后才移除宿主注册（非交互需 `--yes`）。默认保留状态数据与工作树；需要清理状态目录时（`--purge-state` 含二次确认），请先阅读 [安全清理步骤](docs/TROUBLESHOOTING.md#卸载与安全清理)。
-- **开发与验证**：日常使用无需安装前端构建依赖；修改前端或公开文档（含 `README.md`）后，请按顺序执行完整构建与测试闭环：
+- **检查与一键更新（`v0.2.0` 及以上，Git 源码检出）**：
+  ```sh
+  npm run update -- --check   # 严格只读检查是否有新 Release Tag，不改工作树或 .git
+  npm run update              # 交互确认 → 备份配置 → 仅快进到官方 Release Tag → 新进程后检
+  ```
+  - 更新器默认绝不静默自更新，也不自动改写宿主注册；更新后若提示宿主漂移，请确认运行 `npm run setup` 并重启相关宿主，再用 `health` 复核。配置备份保存在 `<stateHome>/update-backups/`。
+  - **从 `v0.1.x` 首次升级到 `v0.2.0`**：旧版尚未内置 `npm run update`，请在原目录先备份配置，执行 `git pull --ff-only && npm run setup -- --check`（若提示更新再跑 `npm run setup`）并重启宿主。
+  - **ZIP 发行包 / 受管安装**：ZIP 安装不支持原地更新，请重新克隆官方仓库并迁移配置；受管运行区请沿用原有受管发布流程。
+- **卸载**：运行 `npm run setup -- --uninstall` 先预览卸载计划，回车取消、确认后才移除宿主注册（非交互需 `--yes`；用户自建的 `/merid` 或 `/warp` 命令不会被误删）。默认保留状态数据与工作树；需要清理状态目录时（`--purge-state` 含二次确认），请先阅读 [安全清理步骤](docs/TROUBLESHOOTING.md#卸载与安全清理)。
+- **开发与验证**：日常使用无需安装前端构建依赖；在公开仓修改前端或文档后，请按顺序执行完整构建与测试闭环：
   ```sh
   npm ci --prefix hosts/mcp-app
   npm run stamp:public
@@ -126,32 +161,33 @@ npm run setup
 | 长期归档 | 默认仅记录元数据；仅当显式设置 `archiveIncludeBody: true` 时才写入脱敏后的提示词片段（前 2000 字）、回答和错误正文 |
 | 恢复回执 | 可包含状态、材料摘要、经规则脱敏的请求和可恢复的完整答复，任务结束后也可能保留；关闭长期归档不会关闭恢复回执 |
 | 外部会话 | 按需读取原客户端本地日志或数据库；生成 AI 交接卡会外发所选会话摘录（默认最多调用 1 次，不自动跨代理重试），已发布的卡片另存本地 |
+| 更新配置备份 | `npm run update` 写盘前将 `configDir` 备份至 `<stateHome>/update-backups/`，请按敏感目录保管，确认稳定后可手动清理 |
 | 本地 Web 控制台 | 仅绑定 `127.0.0.1`，校验预期 `Host`/端口与同源来源，受保护 API 使用 `Authorization: Bearer` 会话凭证；回环限制不能防御已控制本机或浏览器的恶意进程 |
 
 工具健康刷新只读本地状态，不发任务正文。连通测试发送固定词 `WARP-OK`（可能计费），每个所选代理通常最多 1 次，指定思考档位时含复测最多 2 次，界面会标出合计上限。**这些上限不适用于实际派发**：开工后任务、代码、补丁及上下文可能发给所选模型服务商或网关，请先核对接收方、权限和费用。脱敏基于规则（best-effort），不能保证去除所有敏感信息；Git 工作树用于隔离工作副本，**不是安全沙箱**。
 
 详见 [SECURITY.md](SECURITY.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)、[CONTRIBUTING.md](CONTRIBUTING.md) 和 [常见问题排查](docs/TROUBLESHOOTING.md)。安全漏洞请按 [SECURITY.md](SECURITY.md) 私密报告，不要公开提 Issue；提交普通 Issue 前请删除完整本机路径、会话正文、凭证、控制台 URL 与 `.warp-bak-*` 备份。本项目按 [Apache-2.0](LICENSE) 发布。
 
-**非官方第三方集成与名称消歧**：经纬 · WARP 为独立开源项目，与 OpenAI / Codex、Anthropic / Claude、DeepSeek / DSH、Google / Antigravity 均无官方隶属关系，亦与 Cloudflare WARP 及 Warp 终端无关。
+**非官方第三方集成与名称消歧**：经纬 · Merid（原名经纬 · WARP）为独立开源项目，与 OpenAI / Codex、Anthropic / Claude、DeepSeek / DSH、Google / Antigravity、名称相近的 Meridian 项目、Cloudflare WARP 及 Warp 终端均无隶属关系。
 
 ## English Summary
 
-WARP is an independent, Apache-2.0 licensed local orchestration workbench for developers who already use AI coding tools (Claude Code, Codex CLI, DSH, Antigravity — connect one or more as needed).
+**Merid (经纬 · Merid)** (formerly WARP) is an independent, Apache-2.0 licensed local orchestration workbench for developers who already use AI coding tools (Claude Code, Codex CLI, DSH, Antigravity — connect one or more as needed).
 
-- **Dry run first (`workflow_dry_run`):** inspect role assignments, baseline external call estimates, and human approval gates before calling any model.
+- **Dry run first (`agent_orchestrate(action="workflow_dry_run")`):** inspect role assignments, baseline external call estimates, and human approval gates before calling any model.
 - **Independent review checks:** when configured with distinct vendor brands and verified distinct actual models (`observedModel`), separate implementation from read-only review (same model via another wrapper, same brand, or self-review does not count as full independent review).
-- **Runtime self-discovery:** inspect `agent_orchestrate(action="health")`, the workbench health panel (local paths hidden by default), and `<stateHome>/installation.json`.
+- **Safe interactive updates & runtime self-discovery:** run `npm run update -- --check` / `npm run update` (fast-forward official release tags only, backs up config first, never silently self-updates), and inspect `agent_orchestrate(action="health")`, the workbench health panel (local paths hidden by default), or `<stateHome>/installation.json`.
 
 **Requirements:** Node.js 24.x, Git, and at least one configured AI coding tool. No `npm install` is needed for normal use.
 
 ```sh
-git clone https://github.com/astatineat2/warp.git
-cd warp
+git clone https://github.com/astatineat2/merid.git
+cd merid
 npm run setup
 npm run check
 npm run console
 ```
 
-WARP `v0.1.1` is a **Windows-first** public preview. Linux and macOS support core orchestration, Codex CLI (Channel A), and the local web console (without the experimental Windows-only Codex Desktop Channel B; macOS is not yet covered by CI). Local orchestration is not offline inference: once dispatched, prompts and code go to your configured model providers. Redaction is best-effort, and Git worktrees are not a security sandbox.
+Merid `v0.2.0` is a **Windows-first** public preview. Linux and macOS support core orchestration, Codex CLI (Channel A), and the local web console (without the experimental Windows-only Codex Desktop Channel B; macOS is not yet covered by CI). Local orchestration is not offline inference: once dispatched, prompts and code go to your configured model providers. Redaction is best-effort, and Git worktrees are not a security sandbox.
 
-WARP is unofficial and not affiliated with OpenAI, Anthropic, DeepSeek, Google, Cloudflare WARP, or Warp terminal.
+Merid is unofficial and not affiliated with OpenAI, Anthropic, DeepSeek, Google, Meridian projects, Cloudflare WARP, or Warp terminal.

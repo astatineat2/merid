@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {configDirEnv} from '../../adapters/adapter-contract.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {mkdtemp,mkdir,writeFile,readFile,readdir,rm,realpath} from 'node:fs/promises';
@@ -78,7 +79,7 @@ test('revocation CLI timeout reports failure without leaking lock details or app
   const file=join(home,'handoff-protocol','bindings','pending.json');
   await writeFile(join(home,'config.json'),JSON.stringify({stateHome:home}));
   const revoke=()=>promisify(execFile)(process.execPath,[cli,'revoke','pending'],{
-    env:{...process.env,WARP_CONFIG_DIR:home},windowsHide:true});
+    env:configDirEnv(home),windowsHide:true});
   await withLock(file+'.lock',async()=>{
     await writeFile(file,JSON.stringify({authorized:true,packet:{runId:'pending'}}));
     await assert.rejects(revoke(),e=>e.code===1&&e.stdout===''&&
@@ -127,7 +128,7 @@ test('4.1 CLI binds real delivery, exports opaque references, receives once acro
   const {s,spec,home,call,configDir,runtime,calls,context}=await fixture(t);
   await assert.rejects(call('handoff_export'));
   const file=join(configDir,'example.json');await writeFile(file,JSON.stringify(spec));
-  const {stdout}=await promisify(execFile)(process.execPath,[cli,'bind',file],{env:{...process.env,WARP_CONFIG_DIR:configDir},windowsHide:true});
+  const {stdout}=await promisify(execFile)(process.execPath,[cli,'bind',file],{env:configDirEnv(configDir),windowsHide:true});
   const registration=JSON.parse(stdout);
   assert.ok(registration.bindingId);
   await assert.rejects(call('handoff_export'));
