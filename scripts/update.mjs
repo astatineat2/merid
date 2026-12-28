@@ -6,6 +6,7 @@ import {runUpdate} from '../core/updater.mjs';
 function describe(plan) {
   return [`当前：v${plan.currentVersion} ${plan.head ?? 'ZIP'}`,`目标：${plan.tag} ${plan.commit}`,
     `发行说明：${plan.releaseUrl}`,`配置备份目录：${plan.backupDir}`,
+    '更新前请先停止所有经纬长任务，更新期间不要启动新任务；完成后请重启对应宿主。',
     '更新后将启动全新 Node.js 进程运行 scripts/setup.mjs --check --json 校验，不自动安装宿主。'].join('\n');
 }
 

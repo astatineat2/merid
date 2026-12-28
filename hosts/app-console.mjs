@@ -44,6 +44,7 @@ export const consoleTools=[
     ir:{type:'object'},prompt:string,mode:string,slot:string,templateText:string,card:{type:'object'},actor:string,cardId:string,codexThreadId:string},['action'])},
 ];
 actions.push('copy_clipboard','quick_review','quick_review_latest','quick_review_status','quota_accounts','quota_change','release_check','release_poll','release_snapshot','runtime_version_status','active_jobs_poll','codex_projects','desktop_projects','desktop_draft','zombie_cleanup','desktop_receipt');
+actions.push('update_status','update_guide','update_check','update_preferences');
 const channels=['codex','dsh','claude','codex_desktop'];
 function viewJob(agent,row){
   const raw=typeof row.title==='string'&&row.title.trim()?row.title:typeof row.prompt==='string'?row.prompt:'';
@@ -87,7 +88,7 @@ function page(rows,budget){
   const result=[]; for(const row of rows){const size=Buffer.byteLength(JSON.stringify(row))+1;if(size>budget)continue;result.push(row);budget-=size;} return result;
 }
 export function createConsoleHandler(rt){
-  const ops=consoleOperations(rt,{appOnly:true});
+  const ops=consoleOperations(rt,{appOnly:true,receiptHost:rt.receiptHost,previewOnly:rt.previewOnly});
   return async function handle(name,args){
     if(!args||typeof args!=='object'||Array.isArray(args)||Buffer.byteLength(JSON.stringify(args))>256*1024)throw Error('无效参数或请求过大');
     if(name==='app_console_action'){
@@ -110,6 +111,7 @@ export function createConsoleHandler(rt){
       // Run lookups hash the original conversation ID, not its redacted display label.
       // Probes validate the original model map and reject unsafe values before dispatch.
       const input=(action.startsWith('workflow_run_')||action==='workflow_run'||action==='desktop_draft'||action==='copy_clipboard')||action==='connectivity_probe'?params:redactData(params);
+      if(!ops.has(action))throw Object.assign(Error('当前工作台不允许此操作'),{status:403});
       return redactData(await ops.get(action)(input));
     }
     const launcher=name==='open_console';

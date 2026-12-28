@@ -1,6 +1,7 @@
 import {registerQuickReview} from './quick-review.mjs';
 import {projectDraft} from './project-draft.mjs';
 import {createReceiptReader} from './desktop-audit.mjs';
+import {registerUpdateOperations} from './update-operations.mjs';
 import {registerCenter} from './quota-center.mjs';
 import {registerSubscriptionOperations} from './subscriptions.mjs';
 import {registerBudgetOperations,withBudgetContext} from './budget-control.mjs';
@@ -99,7 +100,7 @@ export function collectActiveJobIds(adapters) {
   }
   return ids;
 }
-export function consoleOperations(rt,{appOnly=false,receiptHost,webEntry='web'}={}) {
+export function consoleOperations(rt,{appOnly=false,receiptHost,previewOnly=false,webEntry='web'}={}) {
   const execute = async (action, args = {}) => rt.callTool('agent_orchestrate', {...args, action});
   const control = (action, args = {}) => rt.callTool('codex_worker_control',{...args, action});
   const withAgy=antigravityCatalog(receiptHost?null:rt.adapters?.agy);
@@ -118,6 +119,7 @@ export function consoleOperations(rt,{appOnly=false,receiptHost,webEntry='web'}=
     return health;
   }
   const operations = new Map();
+  registerUpdateOperations(operations,rt,{receiptHost,previewOnly});
   const post = (name, allowed, fn) => operations.set(name, a => { fields(a,allowed); return fn(a); });
   post('copy_clipboard',['text'],async ({text})=>{
     requireValue(typeof text==='string' && text.length<=16384,'复制内容必须是最多 16384 字符的文本');

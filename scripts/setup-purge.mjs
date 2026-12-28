@@ -87,6 +87,8 @@ export async function planStatePurge({repoRoot = resolve(import.meta.dirname,'..
   };
   await add(join(defaultState,'installation.json'),async path =>
     await jsonHasId(path,'appRoot',resolve(repoRoot)) && await jsonHasId(path,'stateHome',defaultState));
+  await add(join(defaultState,'update-check.json'));
+  await add(join(defaultState,'update-preferences.json'));
   await stateAt(defaultState);
   await scan(join(defaultState,'projects'),/^[a-f0-9]{64}$/,stateAt);
   await scan(join(defaultState,'slots'),/^[a-f0-9]{64}$/,dir => scan(dir,/^(?:codex|claude)-w\d+\.json$/,path => add(path)));

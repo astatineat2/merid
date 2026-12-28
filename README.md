@@ -8,7 +8,7 @@
 
 支持按需接入 Claude Code、Codex CLI、DSH 和 Antigravity，配置好其中一个即可开始（原名「经纬 · WARP」，自 `v0.2.0` 起正式更名为 **经纬 · Merid**，旧配置与 `/warp` 命令保持向后兼容）。
 
-> 当前为公开预览版 **v0.2.0**，**Windows 优先**。Merid 在本地编排任务，但不提供离线推理：真正开工后，任务、代码与上下文仍会发给你所配置的外部模型服务商或网关，并由上游按各自规则计费。
+> 当前为公开预览版 **v0.2.1**，**Windows 优先**。Merid 在本地编排任务，但不提供离线推理：真正开工后，任务、代码与上下文仍会发给你所配置的外部模型服务商或网关，并由上游按各自规则计费。
 
 [快速开始](#安装与首次启动) · [AI 代装提示词](#方式-a发给你的-ai-帮你装推荐) · [三种界面](#三种工作台界面差异) · [一键更新](#更新与卸载) · [安全与隐私](#安全与隐私) · [English Summary](#english-summary)
 
@@ -137,13 +137,19 @@ npm run setup
 
 ## 更新与卸载
 
-- **检查与一键更新（`v0.2.0` 及以上，Git 源码检出）**：
+- **工作台内自动查新与「帮助与更新」弹窗（`v0.2.1` 及以上）**：
+  - 公开版工作台首次打开即在后台异步执行只读 `git ls-remote --tags` 查询 `https://github.com/astatineat2/merid.git`（成功缓存 24 小时，失败按 1 / 6 / 24 小时退避，不上传任务、配置或凭据；可在弹窗随时关闭，或设置 `MERID_DISABLE_UPDATE_CHECK=1` 禁用工作台内全部查新，详见 [SECURITY.md](SECURITY.md)）。
+  - 发现新版本时，同一冷却期仅在当前活跃窗口弹出一次提醒；弹窗内置**三态长任务中断提醒**（检测到活跃或无法确认的长任务时，手动更新命令须先勾选确认解锁），并提供两条带完整操作指引的升级路径：
+    1. **路径 A（交给 AI 更新）**：一键复制 4 阶段安全更新提示词（内置自派发检查、长任务核查、先 `--check` 再等确认、严禁 `--yes` 与非交互 `preview` 降级保护）。
+    2. **路径 B（手动命令更新）**：拆分为「只读检查命令」与「交互更新命令」两块独立复制，附重启宿主与失败回滚说明。
+  - 也可随时点击工作台顶栏 **「帮助与更新」** 查看当前版本、手动点击「立即检查」或查阅模块帮助。
+- **命令行检查与一键更新（`v0.2.0` 及以上，Git 源码检出）**：
   ```sh
   npm run update -- --check   # 严格只读检查是否有新 Release Tag，不改工作树或 .git
   npm run update              # 交互确认 → 备份配置 → 仅快进到官方 Release Tag → 新进程后检
   ```
-  - 更新器默认绝不静默自更新，也不自动改写宿主注册；更新后若提示宿主漂移，请确认运行 `npm run setup` 并重启相关宿主，再用 `health` 复核。配置备份保存在 `<stateHome>/update-backups/`。
-  - **从 `v0.1.x` 首次升级到 `v0.2.0`**：旧版尚未内置 `npm run update`，请在原目录先备份配置，执行 `git pull --ff-only && npm run setup -- --check`（若提示更新再跑 `npm run setup`）并重启宿主。
+  - 更新器默认绝不静默自更新，也不自动改写宿主注册；更新前请先停止所有经纬长任务，更新后若提示宿主漂移，请确认运行 `npm run setup` 并重启相关宿主，再用 `health` 复核。配置备份保存在 `<stateHome>/update-backups/`。
+  - **从 `v0.2.0` 升级到 `v0.2.1`**：直接运行 `npm run update`（或 `v0.1.x` 用户先备份配置并执行 `git pull --ff-only && npm run setup -- --check`）并重启宿主，即可获得工作台自动查新与「帮助与更新」弹窗。
   - **ZIP 发行包 / 受管安装**：ZIP 安装不支持原地更新，请重新克隆官方仓库并迁移配置；受管运行区请沿用原有受管发布流程。
 - **卸载**：运行 `npm run setup -- --uninstall` 先预览卸载计划，回车取消、确认后才移除宿主注册（非交互需 `--yes`；用户自建的 `/merid` 或 `/warp` 命令不会被误删）。默认保留状态数据与工作树；需要清理状态目录时（`--purge-state` 含二次确认），请先阅读 [安全清理步骤](docs/TROUBLESHOOTING.md#卸载与安全清理)。
 - **开发与验证**：日常使用无需安装前端构建依赖；在公开仓修改前端或文档后，请按顺序执行完整构建与测试闭环：
@@ -161,6 +167,7 @@ npm run setup
 | 长期归档 | 默认仅记录元数据；仅当显式设置 `archiveIncludeBody: true` 时才写入脱敏后的提示词片段（前 2000 字）、回答和错误正文 |
 | 恢复回执 | 可包含状态、材料摘要、经规则脱敏的请求和可恢复的完整答复，任务结束后也可能保留；关闭长期归档不会关闭恢复回执 |
 | 外部会话 | 按需读取原客户端本地日志或数据库；生成 AI 交接卡会外发所选会话摘录（默认最多调用 1 次，不自动跨代理重试），已发布的卡片另存本地 |
+| 更新检查缓存与偏好 | 公开版默认打开工作台时只读 `git ls-remote` 查新（24h 缓存，可关闭或设 `MERID_DISABLE_UPDATE_CHECK=1`），仅在 `<stateHome>/update-check.json` 与 `update-preferences.json` 存标签/开关，不上传任何本地内容 |
 | 更新配置备份 | `npm run update` 写盘前将 `configDir` 备份至 `<stateHome>/update-backups/`，请按敏感目录保管，确认稳定后可手动清理 |
 | 本地 Web 控制台 | 仅绑定 `127.0.0.1`，校验预期 `Host`/端口与同源来源，受保护 API 使用 `Authorization: Bearer` 会话凭证；回环限制不能防御已控制本机或浏览器的恶意进程 |
 
@@ -188,6 +195,6 @@ npm run check
 npm run console
 ```
 
-Merid `v0.2.0` is a **Windows-first** public preview. Linux and macOS support core orchestration, Codex CLI (Channel A), and the local web console (without the experimental Windows-only Codex Desktop Channel B; macOS is not yet covered by CI). Local orchestration is not offline inference: once dispatched, prompts and code go to your configured model providers. Redaction is best-effort, and Git worktrees are not a security sandbox.
+Merid `v0.2.1` is a **Windows-first** public preview. Linux and macOS support core orchestration, Codex CLI (Channel A), and the local web console (without the experimental Windows-only Codex Desktop Channel B; macOS is not yet covered by CI). Local orchestration is not offline inference: once dispatched, prompts and code go to your configured model providers. Redaction is best-effort, and Git worktrees are not a security sandbox.
 
 Merid is unofficial and not affiliated with OpenAI, Anthropic, DeepSeek, Google, Meridian projects, Cloudflare WARP, or Warp terminal.

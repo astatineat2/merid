@@ -7,7 +7,7 @@ import {configDirEnv, localConfig, resolveConfigDir, stateHome} from '../adapter
 import {readInstallation} from './installation.mjs';
 
 const execute = promisify(execFile);
-const official = 'https://github.com/astatineat2/merid';
+export const OFFICIAL_REPO_URL = 'https://github.com/astatineat2/merid';
 const versionPattern = /^\d+\.\d+\.\d+$/;
 const releaseRef = /^refs\/tags\/v(\d+)\.(\d+)\.(\d+)(\^\{\})?$/;
 const managed = '此安装由发布流程管理，请使用受管发布流更新。';
@@ -27,7 +27,7 @@ export function canonicalOfficialOrigin(url) {
   return `${match[1].toLowerCase()}astatineat2/merid.git`;
 }
 
-function compareVersions(left,right) {
+export function compareVersions(left,right) {
   const other = right.split('.').map(BigInt);
   for (const [index,part] of left.split('.').entries()) {
     const difference = BigInt(part) - other[index];
@@ -98,7 +98,7 @@ async function preflight(root,git,version) {
 }
 
 async function remoteUrl(git,allowedOrigins,zip=false) {
-  let url = allowedOrigins[0] ?? official+'.git';
+  let url = allowedOrigins[0] ?? OFFICIAL_REPO_URL+'.git';
   if (!zip) {
     try { url = await git('config','--get-all','remote.origin.url'); }
     catch { stop('缺少 origin，无法确认官方仓库。'); }
@@ -313,7 +313,7 @@ export async function runUpdate({repoRoot=resolve(import.meta.dirname,'..'),conf
     if (!target) stop('未能找到正式版本标签。','verification_failed',1);
     const backupRoot = join(home,'update-backups');
     const backupDir = join(backupRoot,new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,8));
-    plan = {...current,currentVersion:build.version,...target,releaseUrl:official+'/releases/tag/'+target.tag,backupDir};
+    plan = {...current,currentVersion:build.version,...target,releaseUrl:OFFICIAL_REPO_URL+'/releases/tag/'+target.tag,backupDir};
     if (compareVersions(build.version,target.version)>=0) return {status:'up_to_date',exitCode:0,plan,message:'当前已是最新版本。'};
     if (check) return {status:'update_available',exitCode:0,plan,message:zip?migration:'发现新版本。'};
     if (!yes && !await confirm?.({...plan})) return {status:'preview',exitCode:0,plan,message:'仅预览，未修改文件。'};

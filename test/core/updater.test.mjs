@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
-import {runUpdate, latestRelease, officialOrigin, canonicalOfficialOrigin} from '../../core/updater.mjs';
+import {runUpdate, latestRelease, officialOrigin, canonicalOfficialOrigin, OFFICIAL_REPO_URL, compareVersions} from '../../core/updater.mjs';
 import {updateCli} from '../../scripts/update.mjs';
 
 const gitEnv = {...process.env, GIT_CONFIG_NOSYSTEM:'1', GIT_CONFIG_GLOBAL:process.platform==='win32'?'NUL':'/dev/null',
@@ -62,6 +62,20 @@ test('strict origins and version ordering including peeled tags',()=>{
   const release=latestRelease(['v9.0.0-rc','v2.9.8','v2.10.0^{}','v2.10.0','v3.0'].map(tag=>(tag.endsWith('{}')?sha:other)+'\trefs/tags/'+tag).join('\n'));
   assert.equal(release.tag,'v2.10.0');
   assert.equal(release.commit,sha);
+});
+
+test('shared release helpers and human-only long task warning',async t=>{
+  assert.equal(OFFICIAL_REPO_URL,'https://github.com/astatineat2/merid');
+  assert.equal(compareVersions('1.9007199254740993.0','1.9007199254740992.0'),1);
+  const {repoRoot,configDir,origin}=await fixture(t);
+  for(const json of [false,true]) {
+    let text='';
+    const code=await updateCli(json?['--check','--json']:['--check'],{repoRoot,configDir,
+      allowedOrigins:[origin],input:{isTTY:false},output:{write:chunk=>{text+=chunk;}}});
+    assert.equal(code,0);
+    if(json) assert.equal(JSON.parse(text).status,'update_available');
+    else assert.match(text,/更新前请先停止所有经纬长任务，更新期间不要启动新任务；完成后请重启对应宿主。/);
+  }
 });
 
 test('check and preview leave worktree, git metadata and state untouched',async t=>{

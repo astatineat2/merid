@@ -267,7 +267,7 @@ export function createConsoleServer({ runtime, previewOnly=false, hostName, rece
       const run = () => {
         if(route.name==='release_check'&&hostName==='dsh'){
           const webEntry=entryFor(verified.key)??'unknown';
-          if(!releaseRoutes.has(webEntry))releaseRoutes.set(webEntry,consoleOperations(rt,{receiptHost,webEntry}).get(route.name));
+          if(!releaseRoutes.has(webEntry))releaseRoutes.set(webEntry,consoleOperations(rt,{receiptHost,previewOnly,webEntry}).get(route.name));
           return releaseRoutes.get(webEntry)(redactData(body));
         }
         return route.run(raw ? body : redactData(body));
@@ -326,7 +326,7 @@ export function createConsoleServer({ runtime, previewOnly=false, hostName, rece
       if(!runtime&&hostName==='dsh')rt.floatingConsole=true;
       if (hostName && !onReceiptClose && runtime?.hostClient?.kind !== hostName) rt.hostClient = describeHostClient({name:hostName});
       routes = new Map();
-      const operations=consoleOperations(rt,{receiptHost});
+      const operations=consoleOperations(rt,{receiptHost,previewOnly});
       if(previewOnly){
         if(typeof rt.rehearse==='function')operations.set('release_rehearse',a=>{
           if(Object.keys(a).length!==1||a.confirm!==true)throw Error('请先确认演练');

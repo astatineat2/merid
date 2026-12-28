@@ -1,6 +1,7 @@
 import {mountQuickReview} from './quick-review.js';
 import {mountActivation} from './activation.js';
 import {mountRelease} from './release.js';
+import {mountUpdate} from './update.js';
 import {mountReports} from './reports.js';
 import {mountWorkflow} from './workflow.js';
 import {mountNotices} from './notices.js';
@@ -140,7 +141,7 @@ export function boot(transport){
 
   const confirmDialog=$('confirmDialog');
   function confirmChoice(title,text,discard,{allowSave=false}={}){
-    if(confirmDialog.open||$('helpDialog').open)return Promise.resolve('cancel');
+    if(confirmDialog.open||$('helpDialog').open||$('updateDialog').open)return Promise.resolve('cancel');
     if(typeof confirmDialog.showModal!=='function')return Promise.resolve(window.confirm(text)?'discard':'cancel');
     $('confirmTitle').textContent=title;
     $('confirmText').textContent=text;
@@ -169,7 +170,7 @@ export function boot(transport){
   };
   document.addEventListener('keydown',e=>{
     const shortcut=consoleShortcut(e,flow?.isDirty());
-    const dialogOpen=$('releaseDialog').open||confirmDialog.open||$('helpDialog').open||launch.isOpen()||!!flow?.isFallbackReminderOpen?.()||!!document.getElementById('modelDiagDialog')?.open;
+    const dialogOpen=$('releaseDialog').open||confirmDialog.open||$('helpDialog').open||$('updateDialog').open||launch.isOpen()||!!flow?.isFallbackReminderOpen?.()||!!document.getElementById('modelDiagDialog')?.open;
     if(shortcut==='project'&&!projectSelect.disabled&&!dialogOpen){
       e.preventDefault();closeActiveModelPicker();projectSelect.focus();
     }else if(shortcut==='save'){
@@ -300,6 +301,7 @@ export function boot(transport){
     if(active==='board'&&connected)refreshBoard();
     if(active==='usage'&&connected)reports.usage();
   }
+  const update=mountUpdate({$,api,can,message,HELP,openTab:switchTab,isBusyModal:()=>Boolean(document.querySelector('dialog[open]'))});
   for(const b of document.querySelectorAll('[data-tab]'))b.onclick=async()=>{
     const next=b.dataset.tab;if(next===active||switching||flow?.isSaving())return;
     if(active==='flow'&&flow?.isDirty?.()){
@@ -573,7 +575,7 @@ export function boot(transport){
     autoVersionCheck=s.autoVersionCheck===true&&['antigravity','codex'].includes(s.hostInfo?.kind)&&!web;
     nativeHandoff=autoVersionCheck&&s.nativeHandoff===true;
     if(!autoVersionCheck||initialized&&!switching)release.ready(can('release_check'));
-    paintDrift(s.runtimeDrift);paintBoard(s);paintJobs(lastActiveJobs);
+    paintDrift(s.runtimeDrift);update.setDrifted(Boolean(s.runtimeDrift?.drifted));paintBoard(s);paintJobs(lastActiveJobs);
     if(!Array.isArray(s.activeJobs))$('jobs').replaceChildren(emptyState('任务读取失败','请刷新后重试。'));
     reports.monitor({...s,repoPath},projectChanged);
     monitor.sync(s,projectChanged);
@@ -768,7 +770,7 @@ export function boot(transport){
     }catch(e){message(e.message,true)}
     finally{lockProjectPanels(false)}
 
-    initialized=true;if(autoVersionCheck)release.ready(can('release_check'),true);changedSelector();if(active==='usage')reports.usage();
+    initialized=true;if(autoVersionCheck)release.ready(can('release_check'),true);update.ready();changedSelector();if(active==='usage')reports.usage();
     if(active==='flow'&&workflowLoaded)flow?.maybeRemindFallbacks?.('first_use');
     void pollLiveOnce();
   }
